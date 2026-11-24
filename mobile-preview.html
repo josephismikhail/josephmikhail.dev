@@ -4,48 +4,57 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="robots" content="noindex" />
-    <title>Joey — mobile preview</title>
+    <meta name="theme-color" content="#f6f3ed" />
+    <link rel="icon" href="/favicon.ico" />
+    <link rel="apple-touch-icon" href="/assets/ink/portrait-icon.png" />
+    <title>Joey Mikhail · Mobile preview</title>
     <style>
+      @font-face {
+        font-family: Inter;
+        src: url("/assets/inter.woff2") format("woff2");
+        font-display: swap;
+        font-weight: 100 900;
+      }
       body {
         margin: 0;
-        background: #e9e6dc;
-        color: #292923;
-        font:
-          14px Arial,
-          sans-serif;
+        background: #f6f3ed;
+        color: #211e20;
+        font: 14px/1.5 Inter, Arial, sans-serif;
         display: grid;
         justify-items: center;
-        padding: 20px;
-        gap: 16px;
+        padding: 20px 12px;
+        gap: 10px;
       }
       p {
         margin: 0;
       }
       iframe {
-        width: 390px;
+        width: min(390px, calc(100% - 12px));
         height: 844px;
-        max-width: 100%;
-        border: 8px solid #292923;
-        border-radius: 30px;
-        background: #f8f6ef;
+        margin-top: 6px;
+        border: 6px solid #211e20;
+        border-radius: 22px;
+        background: #f6f3ed;
         box-sizing: content-box;
-        box-shadow: 0 12px 40px #0002;
+        box-shadow: 0 8px 24px #211e2017;
       }
       a {
-        color: inherit;
+        color: #58364d;
+        text-underline-offset: 3px;
       }
       h1 {
         font-size: 18px;
+        letter-spacing: -0.035em;
         margin: 0;
       }
     </style>
   </head>
   <body>
-    <h1>Joey’s notebook · mobile preview</h1>
+    <h1>Joey Mikhail · Mobile preview</h1>
     <p>
       390 × 844 ·
       <a href="/" target="_blank" rel="noopener">Open full site ↗</a>
     </p>
-    <iframe src="/" title="Mobile version of Joey’s notebook"></iframe>
+    <iframe src="/" title="Mobile preview of Joey Mikhail’s site"></iframe>
   </body>
 </html>

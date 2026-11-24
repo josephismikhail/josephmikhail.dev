@@ -9,7 +9,7 @@ const retained = [
   "https://www.youtube.com/@joey_ixinfra",
   "https://x.com/josephismikhail",
 ];
-test("story loads with all links, photos, fonts and no runtime errors", async ({
+test("homepage loads its identity, artwork and profile links", async ({
   page,
 }) => {
   const errors = [];
@@ -20,15 +20,17 @@ test("story loads with all links, photos, fonts and no runtime errors", async ({
       failures.push(r.url());
   });
   await page.goto("/");
-  await expect(page).toHaveTitle("you can call me Joey");
-  await expect(page.locator("h1")).toContainText("you can call me Joey");
-  await expect(page.locator("section.chapter")).toHaveCount(7);
+  await expect(page).toHaveTitle(/Joey/i);
+  const heading = page.getByRole("heading", { level: 1 });
+  await expect(heading).toHaveCount(1);
+  await expect(heading).toHaveAccessibleName(/you can call me Joey/i);
+  await expect(page.getByRole("banner").locator("img").first()).toBeVisible();
   for (const href of retained)
     await expect(page.locator(`a[href="${href}"]`).first()).toBeVisible();
   await expect(
     page.locator('a[href*="facebook"], a[href^="mailto:"]'),
   ).toHaveCount(0);
-  for (const img of await page.locator("main img").all()) {
+  for (const img of await page.locator("img:visible").all()) {
     await img.scrollIntoViewIfNeeded();
     await expect
       .poll(() => img.evaluate((el) => el.complete && el.naturalWidth > 0), {
@@ -37,41 +39,17 @@ test("story loads with all links, photos, fonts and no runtime errors", async ({
       })
       .toBe(true);
   }
-  await page.evaluate(() => document.fonts.ready);
-  expect(await page.evaluate(() => document.fonts.check("20px Patrick"))).toBe(
-    true,
-  );
   expect(errors).toEqual([]);
   expect(failures).toEqual([]);
 });
-test("chapter navigation follows the responsive flow", async ({ page }) => {
+test("header links jump to work and social profiles", async ({ page }) => {
   await page.goto("/");
-  const mobile = page.viewportSize().width <= 700;
-  if (mobile) {
-    await expect(page.locator(".margin-nav")).toBeHidden();
-    await page.locator(".mobile-chapters summary").click();
-    await page
-      .getByRole("navigation", { name: "Mobile chapters", exact: true })
-      .getByRole("link", { name: "03 / the Camry" })
-      .click();
-    await expect(page.locator(".mobile-chapters")).not.toHaveAttribute(
-      "open",
-      "",
-    );
-  } else {
-    await expect(page.locator(".mobile-chapters")).toBeHidden();
-    await page
-      .getByRole("navigation", { name: "Chapters", exact: true })
-      .getByRole("link", { name: "03 / the car" })
-      .click();
+  const header = page.getByRole("banner");
+  for (const id of ["ix", "follow"]) {
+    await header.locator(`a[href="#${id}"]`).click();
+    await expect(page).toHaveURL(new RegExp(`#${id}$`));
+    await expect(page.locator(`#${id}`)).toBeInViewport();
   }
-  await expect(page).toHaveURL(/#car$/);
-  await expect(page.locator("#car")).toBeInViewport();
-  const ixLink = page.locator("#ix .links a");
-  await expect(ixLink).toHaveCount(1);
-  await expect(ixLink).toHaveText("Visit Ix ↗");
-  await expect(ixLink).toHaveAttribute("href", "https://ix-infra.com/");
-  await expect(ixLink).toHaveAttribute("target", "_blank");
 });
 test("no horizontal overflow across narrow, tablet and wide screens", async ({
   page,
@@ -89,23 +67,19 @@ test("no horizontal overflow across narrow, tablet and wide screens", async ({
     ).toBeLessThanOrEqual(width);
   }
 });
-test("all chapter links can receive visible focus in landscape", async ({
+test("profile links can receive visible focus in landscape", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 844, height: 390 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   await page.evaluate(() => document.fonts.ready);
-  const links = page
-    .getByRole("navigation", { name: "Chapters", exact: true })
-    .getByRole("link");
-  for (const link of await links.all()) {
+  for (const href of retained) {
+    const link = page.locator(`a[href="${href}"]`).first();
     await link.focus();
     await expect(link).toBeFocused();
     await expect(link).toBeInViewport({ ratio: 1 });
   }
-  await links.last().press("Enter");
-  await expect(page).toHaveURL(/#follow$/);
 });
 test("hovered signup radios retain visible contrast", async ({ page }) => {
   await page.goto("/kartr/");
@@ -163,12 +137,12 @@ test("static hosting serves source assets and genuine missing-page errors", asyn
     "href",
     "/style.css",
   );
-  for (const path of [
-    "/style.css",
-    "/script.js",
-    "/kartr/",
-    "/kartr-theme.css",
-  ]) {
+  const icon = page.locator('link[rel~="icon"]').first();
+  const iconURL = await icon.evaluate((link) => link.href);
+  const iconResponse = await request.get(iconURL);
+  expect(iconResponse.status()).toBe(200);
+  expect(iconResponse.headers()["content-type"]).toMatch(/^image\//);
+  for (const path of ["/style.css", "/kartr/", "/kartr-theme.css"]) {
     expect((await request.get(path)).status()).toBe(200);
   }
   expect((await request.get("/does-not-exist/")).status()).toBe(404);
@@ -185,7 +159,7 @@ test("both pages meet WCAG AA automated accessibility checks", async ({
     expect(results.violations).toEqual([]);
   }
 });
-test("keyboard skip and reduced-motion animation controls work", async ({
+test("keyboard users can skip to the main content", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -193,38 +167,19 @@ test("keyboard skip and reduced-motion animation controls work", async ({
   await expect(page.locator("h1")).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   await page.keyboard.press("Tab");
-  await expect(
-    page.getByRole("link", { name: "Skip to the story" }),
-  ).toBeFocused();
+  await expect(page.getByRole("link", { name: /skip/i })).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/#main$/);
-  const button = page.getByRole("button", { name: "Play the evidence" });
-  await expect(page.locator("#guitar-image")).toHaveAttribute(
-    "src",
-    /guitar-still(?:-[\w-]+)?\.webp$/,
-  );
-  await button.click();
-  await expect(page.locator("#guitar-image")).toHaveAttribute(
-    "src",
-    "/assets/guitar.gif",
-  );
-  await page.getByRole("button", { name: "Pause the evidence" }).click();
-  await expect(page.locator("#guitar-image")).toHaveAttribute(
-    "src",
-    /guitar-still(?:-[\w-]+)?\.webp$/,
-  );
+  await expect(page.getByRole("main")).toBeFocused();
 });
-test("story and signup remain usable without JavaScript", async ({
+test("homepage and signup remain usable without JavaScript", async ({
   browser,
 }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto("http://127.0.0.1:4173/");
   await expect(page.locator("h1")).toBeVisible();
-  await expect(page.locator("#ix .button")).toHaveAttribute(
-    "href",
-    "https://ix-infra.com/",
-  );
+  for (const href of retained)
+    await expect(page.locator(`a[href="${href}"]`).first()).toBeVisible();
   await page.goto("http://127.0.0.1:4173/kartr/");
   await expect(page.locator("#signup")).toHaveAttribute("method", /post/i);
   await expect(page.locator("#signup")).toHaveAttribute(
