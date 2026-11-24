@@ -24,7 +24,20 @@ test("homepage loads its identity, artwork and profile links", async ({
   const heading = page.getByRole("heading", { level: 1 });
   await expect(heading).toHaveCount(1);
   await expect(heading).toHaveAccessibleName(/you can call me Joey/i);
-  await expect(page.getByRole("banner").locator("img").first()).toBeVisible();
+  const brand = page.getByRole("banner").getByRole("link", { name: /Joey, back to top/i });
+  await expect(brand).toHaveText("Joey");
+  await expect(brand.locator("img")).toBeVisible();
+  const portraitGap = await brand.evaluate((link) => {
+    const walker = document.createTreeWalker(link, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      if (walker.currentNode.textContent.trim() === "Joey") {
+        const text = document.createRange();
+        text.selectNodeContents(walker.currentNode);
+        return link.querySelector("img").getBoundingClientRect().left - text.getBoundingClientRect().right;
+      }
+    }
+  });
+  expect(portraitGap).toBeGreaterThanOrEqual(0);
   for (const href of retained)
     await expect(page.locator(`a[href="${href}"]`).first()).toBeVisible();
   await expect(
@@ -42,13 +55,30 @@ test("homepage loads its identity, artwork and profile links", async ({
   expect(errors).toEqual([]);
   expect(failures).toEqual([]);
 });
-test("header links jump to work and social profiles", async ({ page }) => {
+test("homepage keeps the portrait, work and social profiles distinct", async ({ page }) => {
   await page.goto("/");
-  const header = page.getByRole("banner");
-  for (const id of ["ix", "follow"]) {
-    await header.locator(`a[href="#${id}"]`).click();
-    await expect(page).toHaveURL(new RegExp(`#${id}$`));
-    await expect(page.locator(`#${id}`)).toBeInViewport();
+  const main = page.getByRole("main");
+  const wordmark = main.getByRole("heading", { level: 1 }).locator("img");
+  const portrait = main.getByRole("img", { name: /Joey/i }).and(main.locator("img:not(h1 img)"));
+  await expect(portrait).toBeVisible();
+  expect(await portrait.evaluate((img) => img.currentSrc)).not.toBe(
+    await wordmark.evaluate((img) => img.currentSrc),
+  );
+  // The source portrait is square. The retired composite embedded Joey in a landscape image.
+  expect(await portrait.evaluate((img) => img.naturalWidth / img.naturalHeight)).toBe(1);
+  await expect(page.getByText(/CTO at Ix/i)).toBeVisible();
+  await expect(page.getByText(/here[’']s where you can find me elsewhere/i)).toBeVisible();
+  await expect(page.getByText(/board member|\bday job\b/i)).toHaveCount(0);
+  await expect(main.locator("figcaption:visible")).toHaveCount(0);
+});
+test("the mobile opening fills one portrait screen before the work section", async ({ page }) => {
+  for (const viewport of [{ width: 390, height: 844 }, { width: 375, height: 667 }]) {
+    await page.setViewportSize(viewport);
+    await page.goto("/");
+    await page.evaluate(() => document.fonts.ready);
+    const work = page.locator("section").filter({ has: page.locator('a[href="https://ix-infra.com/"]') });
+    const top = await work.evaluate((section) => section.getBoundingClientRect().top + scrollY);
+    expect(Math.abs(top - viewport.height), `work section starts at ${top}px on ${viewport.width}×${viewport.height}`).toBeLessThanOrEqual(16);
   }
 });
 test("no horizontal overflow across narrow, tablet and wide screens", async ({

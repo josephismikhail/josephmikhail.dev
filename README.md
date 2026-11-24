@@ -19,18 +19,9 @@ The phone preview displays the live homepage in a 390 × 844 iframe. The Playwri
 
 ## Artwork
 
-The name lettering, portrait icon, paper grain, laptop, Camry, Stratocaster and cannon come from Joey’s November 2026 branding artwork. Web assets live in `assets/ink/`. The favicon includes multiple sizes of the original portrait crop.
+The opening arranges Joey’s original portrait and lettering among separate drawings from his November 2026 branding folder. The layout changes with the screen shape. On phones the header and illustration together fill the small viewport. The Arsenal shield is a separate crop of the illustrated crest from the first redesign. All other drawings come from the supplied originals.
 
-The large hero (`joey-hero.webp` and `joey-hero-small.webp`) is an ImageGen adaptation of that portrait, with dark ink, plum overspray and a sketched Arsenal crest.
-
-<details>
-<summary>Hero art prompt</summary>
-
-Edit target: the supplied ink portrait of Joey. Create an identity-preserving editorial illustration for the right half of his personal website hero. Preserve his precise sidelong gaze, bald head, slightly skeptical expression, beard, proportions and detailed fine pen crosshatching. Keep his face on unpainted ivory paper. Enlarge the canvas around his bust into a wide 5:4 composition. Behind it, add a bold asymmetrical burst of dark near-black ink graffiti: two energetic broad dry-brush swipes angled upward, granular plum aerosol overspray, one or two drips, scraped white gestural marks. The slashes should feel like a handmade screen print or a skater's gig poster. Work a small but legible hand-inked modern Arsenal FC shield with the word Arsenal and right-facing cannon into the upper right margin, secondary to the portrait. Ink black T-shirt shoulders dissolve into staggered brush strokes across the bottom, no sharp rectangular crop. Leave a small plain white warm paper border on all sides, with every mark stopping inside the canvas; the print will be multiplied into a paper site background. Muted aubergine, graphite, black only, no red or other colors. Thoughtful coherent composition. No headings, signatures, random letters, dates, typography or word art other than the club name in the badge. No smiley face.
-
-</details>
-
-Inter and Patrick Hand are served locally. Their licenses are in `assets/`.
+The web artwork lives in `assets/ink/`. The favicon contains several sizes of Joey’s original portrait crop. The site serves Inter locally, with its license in `assets/`.
 
 ## Validation
 

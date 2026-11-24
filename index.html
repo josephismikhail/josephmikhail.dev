@@ -4,16 +4,16 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>You can call me Joey — Joey Mikhail</title>
-    <meta name="description" content="Joey Mikhail. CTO at Ix, usually with a side project in pieces." />
+    <meta name="description" content="Joey Mikhail. CTO at Ix. A self-portrait in ink and a few of my favorite things." />
     <meta name="theme-color" content="#f6f3ed" />
     <link rel="canonical" href="https://josephmikhail.dev/" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="You can call me Joey" />
-    <meta property="og:description" content="CTO at Ix. I'm always breaking stuff." />
+    <meta property="og:description" content="CTO at Ix. A self-portrait in ink and a few of my favorite things." />
     <meta property="og:url" content="https://josephmikhail.dev/" />
-    <meta property="og:image" content="https://josephmikhail.dev/assets/ink/joey-hero.webp" />
-    <meta property="og:image:alt" content="Joey's ink portrait with plum graffiti and a sketched Arsenal crest" />
-    <meta name="twitter:card" content="summary_large_image" />
+    <meta property="og:image" content="https://josephmikhail.dev/assets/ink/portrait-900.webp" />
+    <meta property="og:image:alt" content="Joey’s ink portrait" />
+    <meta name="twitter:card" content="summary" />
     <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48 64x64" />
     <link rel="apple-touch-icon" href="/assets/ink/portrait-icon.png" />
     <link rel="preload" href="/assets/inter.woff2" as="font" type="font/woff2" crossorigin />
@@ -22,58 +22,49 @@
   <body id="top">
     <a class="skip" href="#main" tabindex="0">Skip to content</a>
     <header class="masthead wrap">
-      <a class="wordmark" href="#top" aria-label="Joey Mikhail, back to top">
-        <img src="/assets/ink/portrait-icon.png" alt="" width="42" height="42" />
-        Joey Mikhail
+      <a class="wordmark" href="#top" aria-label="Joey, back to top">
+        Joey <img src="/assets/ink/portrait-icon.png" alt="" width="40" height="40" />
       </a>
       <nav aria-label="Main navigation">
-        <a href="#ix">Day job</a>
         <a href="#follow">Elsewhere <span aria-hidden="true">↘</span></a>
       </nav>
     </header>
     <main id="main" tabindex="-1">
-      <div class="hero wrap">
-        <div class="intro">
-          <h1><img src="/assets/ink/joey-wordmark.webp" alt="you can call me Joey" width="438" height="306" /></h1>
-          <p>I’m always breaking stuff.</p>
+      <section class="hero" aria-labelledby="intro-title">
+        <h1 class="hero-name" id="intro-title">
+          <img src="/assets/ink/joey-wordmark.webp" alt="you can call me Joey" width="438" height="306" />
+        </h1>
+        <img class="hero-portrait" src="/assets/ink/portrait-900.webp"
+          srcset="/assets/ink/portrait-480.webp 480w, /assets/ink/portrait-900.webp 900w"
+          sizes="(max-width: 700px) 56vw, (max-width: 1350px) 24vw, 320px"
+          width="900" height="900" fetchpriority="high" alt="An ink portrait of Joey looking sideways." />
+        <div class="drawings" aria-hidden="true">
+          <img class="track" src="/assets/ink/track.webp" width="710" height="249" alt="" />
+          <img class="scarf" src="/assets/ink/scarf.webp" width="540" height="274" alt="" />
+          <img class="shout" src="/assets/ink/shout.webp" width="330" height="334" alt="" />
+          <img class="badge" src="/assets/ink/badge.webp" width="184" height="211" alt="" />
+          <img class="laptop" src="/assets/ink/laptop.webp" width="404" height="264" alt="" />
+          <img class="die" src="/assets/ink/die.webp" width="270" height="310" alt="" />
+          <img class="cannon" src="/assets/ink/cannon.webp" width="893" height="444" alt="" />
+          <img class="barbell" src="/assets/ink/barbell.webp" width="620" height="257" alt="" />
+          <img class="camry" src="/assets/ink/camry.webp" width="852" height="404" alt="" />
+          <img class="guitar" src="/assets/ink/guitar.webp" width="1400" height="350" alt="" />
+          <img class="football" src="/assets/ink/football.webp" width="365" height="199" alt="" />
+          <img class="rc-car" src="/assets/ink/rc-car.webp" width="212" height="205" alt="" />
         </div>
-        <img class="hero-portrait" src="/assets/ink/joey-hero.webp"
-          srcset="/assets/ink/joey-hero-small.webp 620w, /assets/ink/joey-hero.webp 1240w"
-          sizes="(max-width: 620px) 93vw, (max-width: 1250px) 52vw, 645px"
-          width="1240" height="992" fetchpriority="high"
-          alt="Joey giving a sideways look, sketched in black ink against plum graffiti and an Arsenal crest." />
-      </div>
+      </section>
       <section class="work-band" id="ix" aria-labelledby="job-title">
         <div class="work-inner wrap">
-          <div class="job">
-            <p class="kicker">The day job</p>
-            <h2 id="job-title">CTO at <a href="https://ix-infra.com/" target="_blank" rel="noopener noreferrer">Ix<span class="work-arrow" aria-hidden="true">↗</span></a></h2>
-            <p class="job-detail">Employee #4. Board member.</p>
-          </div>
-          <img class="computer" src="/assets/ink/laptop.webp" alt="" width="404" height="264" loading="lazy" />
+          <h2 id="job-title">CTO at <a href="https://ix-infra.com/" target="_blank" rel="noopener noreferrer">Ix <span aria-hidden="true">↗</span></a></h2>
           <nav class="work-links" aria-label="Professional profiles">
             <a href="https://github.com/josephismikhail" target="_blank" rel="noopener noreferrer me">GitHub <span aria-hidden="true">↗</span></a>
             <a href="https://www.linkedin.com/in/josephismikhail/" target="_blank" rel="noopener noreferrer me">LinkedIn <span aria-hidden="true">↗</span></a>
           </nav>
         </div>
       </section>
-      <section class="sketches wrap" aria-label="Off the clock">
-        <figure class="car">
-          <img src="/assets/ink/camry.webp" width="852" height="404" loading="lazy" decoding="async" alt="My Camry on jack stands, hood up, with a wheel and tools on the ground." />
-          <figcaption>the ’93 Camry</figcaption>
-        </figure>
-        <figure class="strat">
-          <img src="/assets/ink/guitar.webp" width="1400" height="350" loading="lazy" decoding="async" alt="A black Stratocaster with its cable curled beneath it." />
-          <figcaption>the Strat</figcaption>
-        </figure>
-        <figure class="arsenal">
-          <img src="/assets/ink/cannon.webp" width="893" height="444" loading="lazy" decoding="async" alt="Arsenal’s cannon drawn in crosshatched ink." />
-          <figcaption>North London, always.</figcaption>
-        </figure>
-      </section>
     </main>
     <footer class="site-footer wrap" id="follow">
-      <h2 class="kicker">Elsewhere</h2>
+      <h2>Here’s where you can find me elsewhere.</h2>
       <nav class="socials" aria-label="Social profiles">
         <a href="https://www.instagram.com/joey._ix/" target="_blank" rel="noopener noreferrer me">Instagram <span aria-hidden="true">↗</span></a>
         <a href="https://www.tiktok.com/@joey._ix" target="_blank" rel="noopener noreferrer me">TikTok <span aria-hidden="true">↗</span></a>

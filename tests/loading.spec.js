@@ -81,7 +81,9 @@ for (const path of ["/", "/kartr/"]) {
       await nextPaint(page);
       // The homepage title is hand-lettered artwork. The signup heading and
       // both pages' body copy use the local typeface.
-      const selectors = path === "/" ? ["main p"] : ["h1", ".lede"];
+      const selectors = path === "/"
+        ? ['a[href="https://github.com/josephismikhail"]']
+        : ["h1", ".lede"];
       const before = await Promise.all(
         selectors.map((selector) => geometry(page, selector, true)),
       );
