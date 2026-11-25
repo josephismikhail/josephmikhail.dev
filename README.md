@@ -21,7 +21,7 @@ The phone preview displays the live homepage in a 390 × 844 iframe. The Playwri
 
 The opening arranges Joey’s original portrait and lettering among separate drawings from his November 2026 branding folder. The layout changes with the screen shape. On phones the header and illustration together fill the small viewport. The Arsenal shield is a separate crop of the illustrated crest from the first redesign. All other drawings come from the supplied originals.
 
-The web artwork lives in `assets/ink/`. The favicon contains several sizes of Joey’s original portrait crop. The site serves Inter locally, with its license in `assets/`.
+The web artwork lives in `assets/ink/`. The header thumbnail and multi-size favicon show Joey’s full portrait. The site serves Inter locally, with its license in `assets/`.
 
 ## Validation
 
