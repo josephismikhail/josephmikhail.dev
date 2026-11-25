@@ -55,29 +55,30 @@ nav a { display: inline-flex; min-height: 44px; gap: .4em; align-items: center; 
   left: var(--x); top: var(--y);
   transform: translate(-50%, -50%) rotate(var(--tilt, 0deg));
 }
-.hero-name { --x: 34.5%; --y: 48%; width: min(27%, 69cqh); }
+.hero-name { --x: 34%; --y: 51%; width: min(33%, 81cqh); z-index: 1; }
 .hero-name img { width: 100%; }
 .hero-portrait {
-  --x: 60.8%; --y: 49%;
-  width: min(24%, 53cqh);
+  --x: 66%; --y: 51%;
+  width: min(31.5%, 65cqh);
+  z-index: 1;
   mask-image: radial-gradient(ellipse 72% 62% at 50% 34%, black 74%, transparent 100%);
 }
 .drawings img {
   width: var(--w); height: var(--h); object-fit: contain; pointer-events: none;
+  opacity: .37;
 }
-/* Lay out the individual studies on the same sheet as the lettering and portrait. */
-.track   { --x: 20%; --y: 16%; --w: 30%; --h: 26%; --tilt: -3deg; }
-.scarf   { --x: 72%; --y: 15%; --w: 22%; --h: 22%; --tilt: 3deg; }
-.shout   { --x: 47%; --y: 13%; --w: 6%; --h: 12%; --tilt: -9deg; }
-.badge   { --x: 92%; --y: 23%; --w: 6%; --h: 15%; --tilt: 9deg; }
-.laptop  { --x: 12%; --y: 44%; --w: 12%; --h: 17%; --tilt: -7deg; }
-.die     { --x: 5%; --y: 63%; --w: 4%; --h: 8%; --tilt: -12deg; }
-.cannon  { --x: 85.5%; --y: 47%; --w: 16%; --h: 18%; --tilt: -6deg; }
-.barbell { --x: 16.2%; --y: 76%; --w: 17%; --h: 18%; --tilt: -5deg; }
-.camry   { --x: 75%; --y: 85.5%; --w: 23%; --h: 21%; --tilt: 2deg; }
-.guitar  { --x: 39%; --y: 85%; --w: 32%; --h: 18%; --tilt: -9deg; }
-.football { --x: 94%; --y: 75%; --w: 9%; --h: 14%; --tilt: 10deg; }
-.rc-car  { --x: 4.5%; --y: 89%; --w: 6%; --h: 14%; --tilt: 5deg; }
+.drawings :is(.camry, .barbell, .guitar) { opacity: .65; }
+.camry   { --x: 24%; --y: 14%; --w: 22%; --h: 22%; --tilt: -4deg; }
+.barbell { --x: 50%; --y: 10.5%; --w: 13%; --h: 14%; --tilt: 5deg; }
+.guitar  { --x: 80%; --y: 9.5%; --w: 23%; --h: 14%; --tilt: -4deg; }
+.badge   { --x: 92%; --y: 39%; --w: 4.8%; --h: 12%; --tilt: 9deg; }
+.laptop  { --x: 8%; --y: 42%; --w: 10%; --h: 14%; --tilt: -7deg; }
+.die     { --x: 11%; --y: 65%; --w: 3.5%; --h: 8%; --tilt: -12deg; }
+.cannon  { --x: 91%; --y: 65%; --w: 12%; --h: 14%; --tilt: -6deg; }
+.rc-car  { --x: 7%; --y: 82%; --w: 5%; --h: 11%; --tilt: 5deg; }
+.track   { --x: 30%; --y: 87.5%; --w: 22%; --h: 16%; --tilt: -3deg; }
+.shout   { --x: 51%; --y: 87%; --w: 4.8%; --h: 11%; --tilt: -9deg; }
+.scarf   { --x: 78%; --y: 90%; --w: 18%; --h: 15.5%; --tilt: 3deg; }
 
 .work-band {
   background: var(--ink) url("/assets/ink/paper.webp"); background-blend-mode: multiply;
@@ -109,20 +110,17 @@ nav a { display: inline-flex; min-height: 44px; gap: .4em; align-items: center; 
     height: calc(100vh - var(--mast-height));
     height: calc(100svh - var(--mast-height));
   }
-  .hero-name { --x: 31%; --y: 32%; width: min(55%, 31cqh); }
-  .hero-portrait { --x: 70%; --y: 55%; width: min(56%, 30cqh); }
-  .track    { --x: 29%; --y: 10%; --w: 53%; --h: 15%; }
-  .scarf    { --x: 79%; --y: 11%; --w: 34%; --h: 14%; }
-  .rc-car   { --x: 64%; --y: 21%; --w: 12%; --h: 8%; }
-  .badge    { --x: 88%; --y: 25%; --w: 12%; --h: 8%; }
-  .cannon   { --x: 81%; --y: 35.5%; --w: 30%; --h: 9%; }
-  .laptop   { --x: 16%; --y: 48.5%; --w: 23%; --h: 11%; }
-  .die      { --x: 32%; --y: 58%; --w: 10%; --h: 7%; }
-  .shout    { --x: 11%; --y: 63%; --w: 13%; --h: 10%; }
-  .barbell  { --x: 20%; --y: 75%; --w: 34%; --h: 13%; }
-  .camry    { --x: 74%; --y: 77.5%; --w: 47%; --h: 15%; }
-  .guitar   { --x: 40%; --y: 90%; --w: 65%; --h: 13%; --tilt: -7deg; }
-  .football { --x: 86%; --y: 91%; --w: 20%; --h: 9%; }
+  .hero-name { --x: 50%; --y: 30.2%; width: min(74%, 36cqh); }
+  .hero-portrait { --x: 50%; --y: 63.5%; width: min(88%, 41cqh); }
+  .camry   { --x: 21%; --y: 10.5%; --w: 39%; --h: 12%; }
+  .barbell { --x: 54%; --y: 6.5%; --w: 20%; --h: 7%; }
+  .guitar  { --x: 78%; --y: 13%; --w: 39%; --h: 10%; --tilt: -13deg; }
+  .badge   { --x: 91%; --y: 78%; --w: 8%; --h: 7%; }
+  .shout   { --x: 9%; --y: 79%; --w: 9%; --h: 7%; }
+  .track   { --x: 20%; --y: 89%; --w: 35%; --h: 11%; }
+  .cannon  { --x: 51%; --y: 93%; --w: 17%; --h: 7%; }
+  .scarf   { --x: 80%; --y: 89.5%; --w: 31%; --h: 11%; }
+  .laptop, .die, .rc-car { display: none; }
 }
 @media (orientation: landscape) and (max-height: 500px) {
   .hero { height: calc(100svh - var(--mast-height)); }

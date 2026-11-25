@@ -72,10 +72,21 @@ test("homepage keeps the portrait, work and social profiles distinct", async ({ 
   await expect(main.locator("figcaption:visible")).toHaveCount(0);
 });
 test("the mobile opening fills one portrait screen before the work section", async ({ page }) => {
-  for (const viewport of [{ width: 390, height: 844 }, { width: 375, height: 667 }]) {
+  for (const viewport of [
+    { width: 320, height: 568 },
+    { width: 375, height: 667 },
+    { width: 390, height: 844 },
+  ]) {
     await page.setViewportSize(viewport);
     await page.goto("/");
     await page.evaluate(() => document.fonts.ready);
+    const title = await page.getByRole("heading", { level: 1 }).boundingBox();
+    const portrait = await page.getByRole("img", { name: /portrait of Joey/i }).boundingBox();
+    const center = await page.evaluate(() => document.documentElement.clientWidth / 2);
+    expect(title.y + title.height).toBeLessThanOrEqual(portrait.y);
+    for (const box of [title, portrait]) {
+      expect(Math.abs(box.x + box.width / 2 - center)).toBeLessThan(1);
+    }
     const work = page.locator("section").filter({ has: page.locator('a[href="https://ix-infra.com/"]') });
     const top = await work.evaluate((section) => section.getBoundingClientRect().top + scrollY);
     expect(Math.abs(top - viewport.height), `work section starts at ${top}px on ${viewport.width}×${viewport.height}`).toBeLessThanOrEqual(16);
