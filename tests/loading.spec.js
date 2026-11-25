@@ -19,15 +19,6 @@ async function geometry(page, selector, text = false) {
   );
 }
 
-async function nextPaint(page) {
-  await page.evaluate(
-    () =>
-      new Promise((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(resolve)),
-      ),
-  );
-}
-
 function expectStable(before, after) {
   expect(after).toHaveLength(before.length);
   for (let i = 0; i < before.length; i++) {
@@ -78,7 +69,8 @@ for (const path of ["/", "/kartr/"]) {
       await expect(page.locator("h1")).toBeVisible();
       // Exceed the optional-font deadline that previously left visitors in Arial.
       await page.waitForTimeout(400);
-      await nextPaint(page);
+      // Range geometry forces layout. Waiting for a paint while the preload is
+      // held can deadlock in WebKit, which may defer painting until it loads.
       // The homepage title is hand-lettered artwork. The signup heading and
       // both pages' body copy use the local typeface.
       const selectors = path === "/"
@@ -89,11 +81,10 @@ for (const path of ["/", "/kartr/"]) {
       );
       releaseFonts();
       await page.evaluate(() => document.fonts.ready);
-      await nextPaint(page);
       // Measuring rendered glyphs catches optional fonts that are downloaded
       // (fonts.check returns true) but never actually replace the fallback.
       for (const [index, selector] of selectors.entries()) {
-        expect(await geometry(page, selector, true)).not.toEqual(before[index]);
+        await expect.poll(() => geometry(page, selector, true)).not.toEqual(before[index]);
       }
       if (browserName === "chromium") {
         // Chromium also exposes which font actually painted each glyph.
@@ -138,14 +129,12 @@ test("delayed sketches keep their reserved space while reading", async ({
         img.loading = "eager";
       });
     });
-    await nextPaint(page);
     const before = await geometry(page, "main img:visible");
     expect(before.length).toBeGreaterThan(0);
     releaseArtwork();
     await page
       .locator("main img")
       .evaluateAll((images) => Promise.all(images.map((img) => img.decode())));
-    await nextPaint(page);
     expectStable(before, await geometry(page, "main img:visible"));
   } finally {
     releaseArtwork();
