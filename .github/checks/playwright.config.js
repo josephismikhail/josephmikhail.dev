@@ -1,4 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
+const python = process.platform === "win32" ? "python" : "python3";
+
 export default defineConfig({
   testDir: "./tests",
   fullyParallel: true,
@@ -15,8 +17,9 @@ export default defineConfig({
     video: "retain-on-failure",
   },
   webServer: {
-    command: "npm run test:serve",
+    command: `${python} -m http.server 4173 --bind 127.0.0.1 --directory ../..`,
     url: "http://127.0.0.1:4173",
+    stderr: "ignore",
     reuseExistingServer: false,
   },
   projects: [
