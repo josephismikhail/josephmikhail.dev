@@ -53,6 +53,7 @@ main:focus { outline: none; }
   min-height: var(--head);
 }
 .repo {
+  position: relative;
   min-height: 44px;
   padding: .6rem 1rem;
   gap: .85em;
@@ -72,6 +73,29 @@ main:focus { outline: none; }
   font-weight: 570;
 }
 .stars svg { width: 1.13em; transition: transform .3s; }
+
+.token-note {
+  position: absolute;
+  left: 100%;
+  padding-left: 10px;
+  display: grid;
+  grid-template-columns: 3em 2.45em 3.6em;
+  align-items: center;
+  column-gap: .32em;
+  font-size: 1rem;
+  color: #595850;
+}
+.token-note svg {
+  width: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.token-note .arrow { stroke-width: 1.6; }
+.token-note .save { transform: translateY(1px) rotate(-7deg); }
+.token-note .tokens { transform: translateY(-2px) rotate(-3deg); }
 
 /* Keep the lettering and ink portrait on the same sheet, anchored to the footer. */
 .poster {
@@ -171,6 +195,16 @@ footer { background: var(--ink); color: var(--paper); }
 }
 @media (max-width: 440px) {
   .profiles { width: 94%; }
+}
+/* Stack the words in the margin without moving the centered counter. */
+@media (orientation: portrait) and (max-width: 500px) {
+  .token-note {
+    grid-template-columns: 2.3em 3.8em;
+    padding-left: 6px;
+    font-size: clamp(11px, 3.8vw, 15px);
+  }
+  .token-note .arrow { grid-row: span 2; stroke-width: 2; }
+  .token-note .save { width: 68%; justify-self: center; }
 }
 @media (orientation: landscape) and (max-height: 550px) {
   :root { --head: 4rem; --foot: 4rem; }

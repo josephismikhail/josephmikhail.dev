@@ -92,12 +92,22 @@ test("the Ix repository is in the header and all personal profiles are together"
   await expect(page.getByRole("main").locator("figcaption:visible")).toHaveCount(0);
 });
 
+async function expectNoteAligned(button) {
+  await expect(button.locator(".token-note")).toBeInViewport({ ratio: 1 });
+  const badge = await button.boundingBox();
+  const arrow = await button.locator(".arrow").boundingBox();
+  expect(arrow.x).toBeGreaterThan(badge.x + badge.width);
+  expect(Math.abs(arrow.y + arrow.height / 2 - (badge.y + badge.height / 2))).toBeLessThan(1);
+}
+
 test("the Ix counter anchors the left on desktop and centers in the phone preview", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto("/");
   const header = page.getByRole("banner");
   const button = header.getByRole("link");
   await expect(button).toBeVisible();
+  await expect(button).toHaveAccessibleDescription("save tokens");
+  await expectNoteAligned(button);
   expect(Math.abs((await button.boundingBox()).x - (await header.boundingBox()).x)).toBeLessThan(1);
 
   await page.goto("/mobile-preview.html");
@@ -126,6 +136,7 @@ test("the mobile intro fills the first screen with profiles near the fold", asyn
     await page.evaluate(() => document.fonts.ready);
     await expect(page.getByRole("heading", { level: 1 })).toBeInViewport({ ratio: 1 });
     await expect(portrait(page)).toBeInViewport({ ratio: 0.9 });
+    await expectNoteAligned(page.getByRole("banner").getByRole("link"));
     const top = await page.locator("#follow").evaluate((footer) => footer.getBoundingClientRect().top + scrollY);
     const message = `profiles start at ${top}px on ${viewport.width}×${viewport.height}`;
     expect(top, message).toBeGreaterThanOrEqual(viewport.height * 0.8);
