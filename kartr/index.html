@@ -5,13 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link
       rel="preload"
-      href="/assets/patrick-hand.woff2"
-      as="font"
-      type="font/woff2"
-      crossorigin
-    />
-    <link
-      rel="preload"
       href="/assets/inter.woff2"
       as="font"
       type="font/woff2"
@@ -22,7 +15,7 @@
       name="description"
       content="Request alpha access to Kartr. AI teammates that handle the busywork, so you can focus on what matters."
     />
-    <meta name="theme-color" content="#f8f6ef" />
+    <meta name="theme-color" content="#f6f3ed" />
     <link rel="canonical" href="https://josephmikhail.dev/kartr/" />
     <meta name="robots" content="index, follow" />
 
@@ -35,7 +28,7 @@
     <meta property="og:url" content="https://josephmikhail.dev/kartr/" />
     <meta
       property="og:image"
-      content="https://josephmikhail.dev/assets/headshot.jpg"
+      content="https://josephmikhail.dev/assets/ink/portrait-900.webp"
     />
 
     <meta name="twitter:card" content="summary" />
@@ -46,14 +39,11 @@
     />
     <meta
       name="twitter:image"
-      content="https://josephmikhail.dev/assets/headshot.jpg"
+      content="https://josephmikhail.dev/assets/ink/portrait-900.webp"
     />
 
-    <link
-      rel="icon"
-      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23FF3B3B'/><stop offset='0.5' stop-color='%23C4536E'/><stop offset='1' stop-color='%238F6FA8'/></linearGradient></defs><circle cx='50' cy='50' r='50' fill='url(%23g)'/></svg>"
-    />
-    <link rel="apple-touch-icon" href="../assets/headshot.jpg" />
+    <link rel="icon" href="/favicon.ico?portrait=full" />
+    <link rel="apple-touch-icon" href="/assets/ink/portrait-icon.png" />
 
     <style>
       :root {
@@ -550,7 +540,9 @@
   </head>
   <body>
     <main class="page">
-      <a class="back" href="/">← Back to the notebook</a>
+      <a class="back" href="/" aria-label="Joey, back to the homepage">
+        Joey <img src="/assets/ink/portrait-480.webp" width="32" height="32" alt="" />
+      </a>
       <header class="intro">
         <h1>Request alpha access for Kartr</h1>
         <p class="lede">
@@ -827,7 +819,7 @@
             "<p>Thanks for your interest in Kartr. I’ll be in touch about alpha access.</p>" +
             '<a class="back" href="/">' +
             '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>' +
-            "Back to the notebook" +
+            "Back to Joey’s site" +
             "</a>" +
             "</div>";
           card.querySelector(".success").focus();

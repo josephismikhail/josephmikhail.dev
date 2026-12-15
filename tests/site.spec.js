@@ -1,7 +1,8 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-const retained = [
-  "https://ix-infra.com/",
+const repository = "https://github.com/ix-infrastructure/Ix";
+const repoApi = "https://api.github.com/repos/ix-infrastructure/Ix";
+const profiles = [
   "https://github.com/josephismikhail",
   "https://www.linkedin.com/in/josephismikhail/",
   "https://www.instagram.com/joey._ix/",
@@ -9,7 +10,17 @@ const retained = [
   "https://www.youtube.com/@joey_ixinfra",
   "https://x.com/josephismikhail",
 ];
-test("story loads with all links, photos, fonts and no runtime errors", async ({
+const externalLinks = [repository, ...profiles];
+
+test.beforeEach(async ({ page }) => {
+  await page.route(repoApi, route => route.fulfill({ json: { stargazers_count: 2371 } }));
+});
+
+function portrait(page) {
+  return page.getByRole("main").getByRole("img", { name: /portrait.*Joey|Joey.*portrait/i });
+}
+
+test("homepage loads its identity, artwork and profile links", async ({
   page,
 }) => {
   const errors = [];
@@ -20,15 +31,17 @@ test("story loads with all links, photos, fonts and no runtime errors", async ({
       failures.push(r.url());
   });
   await page.goto("/");
-  await expect(page).toHaveTitle("you can call me Joey");
-  await expect(page.locator("h1")).toContainText("you can call me Joey");
-  await expect(page.locator("section.chapter")).toHaveCount(7);
-  for (const href of retained)
-    await expect(page.locator(`a[href="${href}"]`).first()).toBeVisible();
+  await expect(page).toHaveTitle(/Joey/i);
+  const heading = page.getByRole("heading", { level: 1 });
+  await expect(heading).toHaveCount(1);
+  await expect(heading).toHaveAccessibleName(/you can call me Joey/i);
+  await expect(page.getByRole("banner").getByRole("link")).toHaveCount(1);
+  await expect(page.getByRole("banner").locator("img")).toHaveCount(0);
+  await expect(page.getByRole("banner")).not.toContainText(/Star Ix|Joey/i);
   await expect(
     page.locator('a[href*="facebook"], a[href^="mailto:"]'),
   ).toHaveCount(0);
-  for (const img of await page.locator("main img").all()) {
+  for (const img of await page.locator("img:visible").all()) {
     await img.scrollIntoViewIfNeeded();
     await expect
       .poll(() => img.evaluate((el) => el.complete && el.naturalWidth > 0), {
@@ -37,42 +50,117 @@ test("story loads with all links, photos, fonts and no runtime errors", async ({
       })
       .toBe(true);
   }
-  await page.evaluate(() => document.fonts.ready);
-  expect(await page.evaluate(() => document.fonts.check("20px Patrick"))).toBe(
-    true,
-  );
   expect(errors).toEqual([]);
   expect(failures).toEqual([]);
 });
-test("chapter navigation follows the responsive flow", async ({ page }) => {
+
+test("the Ix link loads a formatted star count and reuses it on reload", async ({ page }) => {
+  let requests = 0;
+  page.on("request", request => {
+    if (request.url() === repoApi) requests++;
+  });
   await page.goto("/");
-  const mobile = page.viewportSize().width <= 700;
-  if (mobile) {
-    await expect(page.locator(".margin-nav")).toBeHidden();
-    await page.locator(".mobile-chapters summary").click();
-    await page
-      .getByRole("navigation", { name: "Mobile chapters", exact: true })
-      .getByRole("link", { name: "03 / the Camry" })
-      .click();
-    await expect(page.locator(".mobile-chapters")).not.toHaveAttribute(
-      "open",
-      "",
-    );
-  } else {
-    await expect(page.locator(".mobile-chapters")).toBeHidden();
-    await page
-      .getByRole("navigation", { name: "Chapters", exact: true })
-      .getByRole("link", { name: "03 / the car" })
-      .click();
-  }
-  await expect(page).toHaveURL(/#car$/);
-  await expect(page.locator("#car")).toBeInViewport();
-  const ixLink = page.locator("#ix .links a");
-  await expect(ixLink).toHaveCount(1);
-  await expect(ixLink).toHaveText("Visit Ix ↗");
-  await expect(ixLink).toHaveAttribute("href", "https://ix-infra.com/");
-  await expect(ixLink).toHaveAttribute("target", "_blank");
+  const button = page.getByRole("banner").getByRole("link");
+  await expect(button).toHaveAccessibleName("Ix on GitHub 2,371 stars");
+  await page.reload();
+  await expect(button).toHaveAccessibleName("Ix on GitHub 2,371 stars");
+  expect(requests).toBe(1);
 });
+
+test("GitHub rate limits keep the last star count and the link usable", async ({ page }) => {
+  await page.goto("/");
+  const button = page.getByRole("banner").getByRole("link");
+  await expect(button).toContainText("2,371");
+  await page.clock.setFixedTime(new Date(Date.now() + 11 * 60_000));
+  await page.route(repoApi, route => route.fulfill({ status: 403 }));
+  const retry = page.waitForResponse(repoApi);
+  await page.reload();
+  expect((await retry).status()).toBe(403);
+  await expect(button).toHaveAttribute("href", repository);
+  await expect(button).toHaveAccessibleName("Ix on GitHub 2,371 stars");
+});
+
+test("the Ix repository is in the header and all personal profiles are together", async ({ page }) => {
+  await page.goto("/");
+  await expect(portrait(page)).toBeVisible();
+  await expect(page.getByRole("banner").locator(`a[href="${repository}"]`)).toBeVisible();
+  const elsewhere = page.locator("#follow");
+  for (const href of profiles)
+    await expect(elsewhere.locator(`a[href="${href}"]`)).toBeVisible();
+  await expect(page.locator('#ix, a[href^="https://ix-infra.com"]')).toHaveCount(0);
+  await expect(page.getByText(/\bCTO\b|board member|\bday job\b/i)).toHaveCount(0);
+  await expect(page.getByRole("main").locator("figcaption:visible")).toHaveCount(0);
+});
+
+async function expectNoteAligned(button) {
+  await expect(button.locator(".token-note")).toBeInViewport({ ratio: 1 });
+  const badge = await button.boundingBox();
+  const arrow = await button.locator(".arrow").boundingBox();
+  expect(arrow.x).toBeGreaterThan(badge.x + badge.width);
+  expect(Math.abs(arrow.y + arrow.height / 2 - (badge.y + badge.height / 2))).toBeLessThan(1);
+}
+
+test("the Ix counter anchors the left on desktop and centers in the phone preview", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/");
+  const header = page.getByRole("banner");
+  const button = header.getByRole("link");
+  await expect(button).toBeVisible();
+  await expect(button).toHaveAccessibleDescription("save tokens");
+  await expectNoteAligned(button);
+  expect(Math.abs((await button.boundingBox()).x - (await header.boundingBox()).x)).toBeLessThan(1);
+
+  await page.goto("/mobile-preview.html");
+  const preview = page.locator("iframe");
+  // Check the outer frame. Its scaled iframe can round a fraction of a pixel into the border.
+  await expect(page.locator(".screen")).toBeInViewport({ ratio: 1 });
+  const phone = preview.contentFrame();
+  const counter = phone.getByRole("banner").getByRole("link");
+  await expect(counter).toBeVisible();
+  const metrics = await counter.evaluate(link => {
+    const bounds = link.getBoundingClientRect();
+    return [innerWidth, innerHeight, Math.round(bounds.left + bounds.width / 2)];
+  });
+  expect(metrics).toEqual([390, 844, 195]);
+  await expect(phone.getByRole("navigation")).toBeInViewport({ ratio: .99 });
+});
+
+test("the mobile intro fills the first screen with profiles near the fold", async ({ page }) => {
+  for (const viewport of [
+    { width: 320, height: 568 },
+    { width: 375, height: 667 },
+    { width: 390, height: 844 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await page.goto("/");
+    await page.evaluate(() => document.fonts.ready);
+    await expect(page.getByRole("heading", { level: 1 })).toBeInViewport({ ratio: 1 });
+    await expect(portrait(page)).toBeInViewport({ ratio: 0.9 });
+    await expectNoteAligned(page.getByRole("banner").getByRole("link"));
+    const top = await page.locator("#follow").evaluate((footer) => footer.getBoundingClientRect().top + scrollY);
+    const message = `profiles start at ${top}px on ${viewport.width}×${viewport.height}`;
+    expect(top, message).toBeGreaterThanOrEqual(viewport.height * 0.8);
+    expect(top, message).toBeLessThanOrEqual(viewport.height * 1.02);
+    for (const href of externalLinks) {
+      const link = page.locator(`a[href="${href}"]`);
+      await expect(link).toBeInViewport({ ratio: 1 });
+      await expect(link).toHaveAccessibleName(/\S/);
+    }
+  }
+});
+test("enlarged text keeps the Ix counter and note on a narrow screen", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/");
+  await page.evaluate(() => document.fonts.ready);
+  for (const size of [150, 200]) {
+    await page.addStyleTag({ content: `:root { font-size: ${size}% }` });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    const counter = page.getByRole("banner").getByRole("link");
+    await expect(counter).toBeInViewport({ ratio: 1 });
+    await expectNoteAligned(counter);
+  }
+});
+
 test("no horizontal overflow across narrow, tablet and wide screens", async ({
   page,
 }) => {
@@ -89,23 +177,19 @@ test("no horizontal overflow across narrow, tablet and wide screens", async ({
     ).toBeLessThanOrEqual(width);
   }
 });
-test("all chapter links can receive visible focus in landscape", async ({
+test("repository and profile links can receive visible focus in landscape", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 844, height: 390 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   await page.evaluate(() => document.fonts.ready);
-  const links = page
-    .getByRole("navigation", { name: "Chapters", exact: true })
-    .getByRole("link");
-  for (const link of await links.all()) {
+  for (const href of externalLinks) {
+    const link = page.locator(`a[href="${href}"]`).first();
     await link.focus();
     await expect(link).toBeFocused();
     await expect(link).toBeInViewport({ ratio: 1 });
   }
-  await links.last().press("Enter");
-  await expect(page).toHaveURL(/#follow$/);
 });
 test("hovered signup radios retain visible contrast", async ({ page }) => {
   await page.goto("/kartr/");
@@ -163,12 +247,12 @@ test("static hosting serves source assets and genuine missing-page errors", asyn
     "href",
     "/style.css",
   );
-  for (const path of [
-    "/style.css",
-    "/script.js",
-    "/kartr/",
-    "/kartr-theme.css",
-  ]) {
+  const icon = page.locator('link[rel~="icon"]').first();
+  const iconURL = await icon.evaluate((link) => link.href);
+  const iconResponse = await request.get(iconURL);
+  expect(iconResponse.status()).toBe(200);
+  expect(iconResponse.headers()["content-type"]).toMatch(/^image\//);
+  for (const path of ["/style.css", "/kartr/", "/kartr-theme.css"]) {
     expect((await request.get(path)).status()).toBe(200);
   }
   expect((await request.get("/does-not-exist/")).status()).toBe(404);
@@ -185,7 +269,7 @@ test("both pages meet WCAG AA automated accessibility checks", async ({
     expect(results.violations).toEqual([]);
   }
 });
-test("keyboard skip and reduced-motion animation controls work", async ({
+test("keyboard users can skip to the main content", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -193,38 +277,19 @@ test("keyboard skip and reduced-motion animation controls work", async ({
   await expect(page.locator("h1")).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   await page.keyboard.press("Tab");
-  await expect(
-    page.getByRole("link", { name: "Skip to the story" }),
-  ).toBeFocused();
+  await expect(page.getByRole("link", { name: /skip/i })).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/#main$/);
-  const button = page.getByRole("button", { name: "Play the evidence" });
-  await expect(page.locator("#guitar-image")).toHaveAttribute(
-    "src",
-    /guitar-still(?:-[\w-]+)?\.webp$/,
-  );
-  await button.click();
-  await expect(page.locator("#guitar-image")).toHaveAttribute(
-    "src",
-    "/assets/guitar.gif",
-  );
-  await page.getByRole("button", { name: "Pause the evidence" }).click();
-  await expect(page.locator("#guitar-image")).toHaveAttribute(
-    "src",
-    /guitar-still(?:-[\w-]+)?\.webp$/,
-  );
+  await expect(page.getByRole("main")).toBeFocused();
 });
-test("story and signup remain usable without JavaScript", async ({
+test("homepage and signup remain usable without JavaScript", async ({
   browser,
 }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto("http://127.0.0.1:4173/");
   await expect(page.locator("h1")).toBeVisible();
-  await expect(page.locator("#ix .button")).toHaveAttribute(
-    "href",
-    "https://ix-infra.com/",
-  );
+  for (const href of externalLinks)
+    await expect(page.locator(`a[href="${href}"]`).first()).toBeVisible();
   await page.goto("http://127.0.0.1:4173/kartr/");
   await expect(page.locator("#signup")).toHaveAttribute("method", /post/i);
   await expect(page.locator("#signup")).toHaveAttribute(

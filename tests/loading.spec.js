@@ -1,5 +1,9 @@
 import { test, expect } from "@playwright/test";
 
+test.beforeEach(async ({ page }) => {
+  await page.route("https://api.github.com/**", route => route.abort());
+});
+
 async function geometry(page, selector, text = false) {
   return page.locator(selector).evaluateAll(
     (elements, text) =>
@@ -16,15 +20,6 @@ async function geometry(page, selector, text = false) {
         }));
       }),
     text,
-  );
-}
-
-async function nextPaint(page) {
-  await page.evaluate(
-    () =>
-      new Promise((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(resolve)),
-      ),
   );
 }
 
@@ -53,7 +48,7 @@ for (const path of ["/", "/kartr/"]) {
         await page.evaluate(() => document.documentElement.scrollWidth),
         `fallback-font overflow at ${width}px on ${path}`,
       ).toBeLessThanOrEqual(width);
-      for (const link of await page.locator(".socials a").all()) {
+      for (const link of await page.locator('a[href^="https:"]:visible').all()) {
         const box = await link.boundingBox();
         expect(box.x).toBeGreaterThanOrEqual(0);
         expect(box.x + box.width).toBeLessThanOrEqual(width);
@@ -78,33 +73,35 @@ for (const path of ["/", "/kartr/"]) {
       await expect(page.locator("h1")).toBeVisible();
       // Exceed the optional-font deadline that previously left visitors in Arial.
       await page.waitForTimeout(400);
-      await nextPaint(page);
-      const bodySelector = path === "/" ? ".intro" : ".lede";
-      const headingBefore = await geometry(page, "h1", true);
-      const bodyBefore = await geometry(page, bodySelector, true);
+      // Range geometry forces layout. Waiting for a paint while the preload is
+      // held can deadlock in WebKit, which may defer painting until it loads.
+      // Check Inter on both pages without depending on the homepage display lettering.
+      const selectors = path === "/"
+        ? ["#star-count"]
+        : ["h1", ".lede"];
+      const before = await Promise.all(
+        selectors.map((selector) => geometry(page, selector, true)),
+      );
       releaseFonts();
       await page.evaluate(() => document.fonts.ready);
-      await nextPaint(page);
       // Measuring rendered glyphs catches optional fonts that are downloaded
       // (fonts.check returns true) but never actually replace the fallback.
-      expect(await geometry(page, "h1", true)).not.toEqual(headingBefore);
-      expect(await geometry(page, bodySelector, true)).not.toEqual(bodyBefore);
+      for (const [index, selector] of selectors.entries()) {
+        await expect.poll(() => geometry(page, selector, true)).not.toEqual(before[index]);
+      }
       if (browserName === "chromium") {
         // Chromium also exposes which font actually painted each glyph.
         const cdp = await page.context().newCDPSession(page);
         await cdp.send("DOM.enable");
         await cdp.send("CSS.enable");
         const { root } = await cdp.send("DOM.getDocument");
-        for (const [selector, family] of [
-          ["h1", "Patrick Hand"],
-          [bodySelector, "Inter"],
-        ]) {
+        for (const selector of selectors) {
           const { nodeId } = await cdp.send("DOM.querySelector", {
             nodeId: root.nodeId,
             selector,
           });
           const { fonts } = await cdp.send("CSS.getPlatformFontsForNode", { nodeId });
-          expect(fonts.some(font => font.isCustomFont && font.familyName === family)).toBe(true);
+          expect(fonts.some(font => font.isCustomFont && font.familyName === "Inter")).toBe(true);
         }
         await cdp.detach();
       }
@@ -114,39 +111,35 @@ for (const path of ["/", "/kartr/"]) {
   });
 }
 
-test("delayed photos keep their reserved space while reading", async ({
+test("the homepage reserves space for the portrait while it loads", async ({
   page,
 }) => {
-  let releasePhotos;
-  const photosHeld = new Promise((resolve) => {
-    releasePhotos = resolve;
+  let releaseArtwork;
+  const artworkHeld = new Promise((resolve) => {
+    releaseArtwork = resolve;
   });
-  await page.route("**/assets/*.webp", async (route) => {
-    await photosHeld;
-    await route.continue();
+  await page.route("**/*", async (route) => {
+    if (route.request().resourceType() === "image") await artworkHeld;
+    await route.fallback();
   });
   try {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await page.evaluate(async () => {
       // WebKit's fonts.ready can wait for document load, including held images.
       // Await these fonts directly so the two controlled resources stay independent.
-      await Promise.all([
-        document.fonts.load("20px Patrick"),
-        document.fonts.load("20px Inter"),
-      ]);
+      await document.fonts.load("20px Inter");
       document.querySelectorAll("main img").forEach((img) => {
         img.loading = "eager";
       });
     });
-    await nextPaint(page);
-    const before = await geometry(page, "main figure, .chapter");
-    releasePhotos();
+    const before = await geometry(page, "main img:visible");
+    expect(before.length).toBeGreaterThan(0);
+    releaseArtwork();
     await page
       .locator("main img")
       .evaluateAll((images) => Promise.all(images.map((img) => img.decode())));
-    await nextPaint(page);
-    expectStable(before, await geometry(page, "main figure, .chapter"));
+    expectStable(before, await geometry(page, "main img:visible"));
   } finally {
-    releasePhotos();
+    releaseArtwork();
   }
 });

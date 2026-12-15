@@ -7,7 +7,7 @@ export default defineConfig({
     {
       name: "static-assets",
       closeBundle() {
-        for (const path of ["assets", "script.js", "favicon.svg", "CNAME"])
+        for (const path of ["assets", "favicon.ico", "CNAME"])
           cpSync(path, resolve("dist", path), { recursive: true });
       },
     },
