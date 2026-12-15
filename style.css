@@ -182,7 +182,15 @@ footer { background: var(--ink); color: var(--paper); }
   }
 }
 @media (orientation: portrait) {
-  .masthead { justify-content: center; }
+  /* Keep the counter centered until larger text needs the space on its left. */
+  .masthead {
+    display: grid;
+    width: 96%;
+    --note-space: min(11rem, 34vw);
+    grid-template-columns: minmax(0, 1fr) auto minmax(var(--note-space), 1fr);
+  }
+  .repo { grid-column: 2; }
+  .token-note { font-size: min(1rem, 3.1vw); }
   .poster {
     height: max(395px, 100svh - var(--head) - var(--foot));
     width: 100%;
@@ -196,8 +204,11 @@ footer { background: var(--ink); color: var(--paper); }
 @media (max-width: 440px) {
   .profiles { width: 94%; }
 }
-/* Stack the words in the margin without moving the centered counter. */
-@media (orientation: portrait) and (max-width: 500px) {
+/* Stack the words beside the button on smaller screens. */
+@media (max-width: 32rem) {
+  .masthead { --note-space: 27vw; }
+  .repo { padding-inline: min(.9rem, 4.5vw); gap: min(.85em, 3.5vw); }
+  .stars { padding-left: min(.8em, 3.5vw); }
   .token-note {
     grid-template-columns: 2.3em 3.8em;
     padding-left: 6px;

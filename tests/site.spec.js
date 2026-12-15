@@ -148,6 +148,19 @@ test("the mobile intro fills the first screen with profiles near the fold", asyn
     }
   }
 });
+test("enlarged text keeps the Ix counter and note on a narrow screen", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/");
+  await page.evaluate(() => document.fonts.ready);
+  for (const size of [150, 200]) {
+    await page.addStyleTag({ content: `:root { font-size: ${size}% }` });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    const counter = page.getByRole("banner").getByRole("link");
+    await expect(counter).toBeInViewport({ ratio: 1 });
+    await expectNoteAligned(counter);
+  }
+});
+
 test("no horizontal overflow across narrow, tablet and wide screens", async ({
   page,
 }) => {

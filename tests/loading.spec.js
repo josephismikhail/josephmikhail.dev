@@ -120,7 +120,7 @@ test("the homepage reserves space for the portrait while it loads", async ({
   });
   await page.route("**/*", async (route) => {
     if (route.request().resourceType() === "image") await artworkHeld;
-    await route.continue();
+    await route.fallback();
   });
   try {
     await page.goto("/", { waitUntil: "domcontentloaded" });
