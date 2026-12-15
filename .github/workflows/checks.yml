@@ -14,6 +14,9 @@ jobs:
     name: Browser · ${{ matrix.project }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: .github/checks
     # Keep this tag aligned with playwright-core in package-lock.json.
     # The image includes Chromium, Firefox, WebKit and their OS dependencies.
     container:
@@ -39,9 +42,9 @@ jobs:
         with:
           node-version: 24
           cache: npm
+          cache-dependency-path: .github/checks/package-lock.json
       - run: npm ci
       - run: npm audit --audit-level=high
-      - run: npm run build
       - name: Verify Playwright image version
         run: node -e "if (require('playwright-core/package.json').version !== '1.63.0') throw new Error('Update the Playwright container tag to match package-lock.json')"
       - name: Install Microsoft Edge
@@ -53,8 +56,9 @@ jobs:
         with:
           name: browser-report-${{ matrix.project }}
           path: |
-            playwright-report/
-            test-results/
+            .github/checks/playwright-report/
+            .github/checks/test-results/
+          include-hidden-files: true
           retention-days: 14
   checks:
     name: All browser checks
