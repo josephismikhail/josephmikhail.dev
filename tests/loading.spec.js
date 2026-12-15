@@ -1,5 +1,9 @@
 import { test, expect } from "@playwright/test";
 
+test.beforeEach(async ({ page }) => {
+  await page.route("https://api.github.com/**", route => route.abort());
+});
+
 async function geometry(page, selector, text = false) {
   return page.locator(selector).evaluateAll(
     (elements, text) =>
@@ -71,10 +75,9 @@ for (const path of ["/", "/kartr/"]) {
       await page.waitForTimeout(400);
       // Range geometry forces layout. Waiting for a paint while the preload is
       // held can deadlock in WebKit, which may defer painting until it loads.
-      // The homepage title is hand-lettered artwork. The signup heading and
-      // both pages' body copy use the local typeface.
+      // Check Inter on both pages without depending on the homepage display lettering.
       const selectors = path === "/"
-        ? ['a[href="https://github.com/josephismikhail"]']
+        ? ["#star-count"]
         : ["h1", ".lede"];
       const before = await Promise.all(
         selectors.map((selector) => geometry(page, selector, true)),
@@ -108,7 +111,7 @@ for (const path of ["/", "/kartr/"]) {
   });
 }
 
-test("delayed sketches keep their reserved space while reading", async ({
+test("the homepage reserves space for the portrait while it loads", async ({
   page,
 }) => {
   let releaseArtwork;

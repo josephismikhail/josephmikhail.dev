@@ -1,7 +1,8 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-const retained = [
-  "https://ix-infra.com/",
+const repository = "https://github.com/ix-infrastructure/Ix";
+const repoApi = "https://api.github.com/repos/ix-infrastructure/Ix";
+const profiles = [
   "https://github.com/josephismikhail",
   "https://www.linkedin.com/in/josephismikhail/",
   "https://www.instagram.com/joey._ix/",
@@ -9,6 +10,16 @@ const retained = [
   "https://www.youtube.com/@joey_ixinfra",
   "https://x.com/josephismikhail",
 ];
+const externalLinks = [repository, ...profiles];
+
+test.beforeEach(async ({ page }) => {
+  await page.route(repoApi, route => route.fulfill({ json: { stargazers_count: 2371 } }));
+});
+
+function portrait(page) {
+  return page.getByRole("main").getByRole("img", { name: /portrait.*Joey|Joey.*portrait/i });
+}
+
 test("homepage loads its identity, artwork and profile links", async ({
   page,
 }) => {
@@ -24,22 +35,9 @@ test("homepage loads its identity, artwork and profile links", async ({
   const heading = page.getByRole("heading", { level: 1 });
   await expect(heading).toHaveCount(1);
   await expect(heading).toHaveAccessibleName(/you can call me Joey/i);
-  const brand = page.getByRole("banner").getByRole("link", { name: /Joey, back to top/i });
-  await expect(brand).toHaveText("Joey");
-  await expect(brand.locator("img")).toBeVisible();
-  const portraitGap = await brand.evaluate((link) => {
-    const walker = document.createTreeWalker(link, NodeFilter.SHOW_TEXT);
-    while (walker.nextNode()) {
-      if (walker.currentNode.textContent.trim() === "Joey") {
-        const text = document.createRange();
-        text.selectNodeContents(walker.currentNode);
-        return link.querySelector("img").getBoundingClientRect().left - text.getBoundingClientRect().right;
-      }
-    }
-  });
-  expect(portraitGap).toBeGreaterThanOrEqual(0);
-  for (const href of retained)
-    await expect(page.locator(`a[href="${href}"]`).first()).toBeVisible();
+  await expect(page.getByRole("banner").getByRole("link")).toHaveCount(1);
+  await expect(page.getByRole("banner").locator("img")).toHaveCount(0);
+  await expect(page.getByRole("banner")).not.toContainText(/Star Ix|Joey/i);
   await expect(
     page.locator('a[href*="facebook"], a[href^="mailto:"]'),
   ).toHaveCount(0);
@@ -55,23 +53,69 @@ test("homepage loads its identity, artwork and profile links", async ({
   expect(errors).toEqual([]);
   expect(failures).toEqual([]);
 });
-test("homepage keeps the portrait, work and social profiles distinct", async ({ page }) => {
+
+test("the Ix link loads a formatted star count and reuses it on reload", async ({ page }) => {
+  let requests = 0;
+  page.on("request", request => {
+    if (request.url() === repoApi) requests++;
+  });
   await page.goto("/");
-  const main = page.getByRole("main");
-  const wordmark = main.getByRole("heading", { level: 1 }).locator("img");
-  const portrait = main.getByRole("img", { name: /Joey/i }).and(main.locator("img:not(h1 img)"));
-  await expect(portrait).toBeVisible();
-  expect(await portrait.evaluate((img) => img.currentSrc)).not.toBe(
-    await wordmark.evaluate((img) => img.currentSrc),
-  );
-  // The source portrait is square. The retired composite embedded Joey in a landscape image.
-  expect(await portrait.evaluate((img) => img.naturalWidth / img.naturalHeight)).toBe(1);
-  await expect(page.getByText(/CTO at Ix/i)).toBeVisible();
-  await expect(page.getByText(/here[’']s where you can find me elsewhere/i)).toBeVisible();
-  await expect(page.getByText(/board member|\bday job\b/i)).toHaveCount(0);
-  await expect(main.locator("figcaption:visible")).toHaveCount(0);
+  const button = page.getByRole("banner").getByRole("link");
+  await expect(button).toHaveAccessibleName("Ix on GitHub 2,371 stars");
+  await page.reload();
+  await expect(button).toHaveAccessibleName("Ix on GitHub 2,371 stars");
+  expect(requests).toBe(1);
 });
-test("the mobile opening fills one portrait screen before the work section", async ({ page }) => {
+
+test("GitHub rate limits keep the last star count and the link usable", async ({ page }) => {
+  await page.goto("/");
+  const button = page.getByRole("banner").getByRole("link");
+  await expect(button).toContainText("2,371");
+  await page.clock.setFixedTime(new Date(Date.now() + 11 * 60_000));
+  await page.route(repoApi, route => route.fulfill({ status: 403 }));
+  const retry = page.waitForResponse(repoApi);
+  await page.reload();
+  expect((await retry).status()).toBe(403);
+  await expect(button).toHaveAttribute("href", repository);
+  await expect(button).toHaveAccessibleName("Ix on GitHub 2,371 stars");
+});
+
+test("the Ix repository is in the header and all personal profiles are together", async ({ page }) => {
+  await page.goto("/");
+  await expect(portrait(page)).toBeVisible();
+  await expect(page.getByRole("banner").locator(`a[href="${repository}"]`)).toBeVisible();
+  const elsewhere = page.locator("#follow");
+  for (const href of profiles)
+    await expect(elsewhere.locator(`a[href="${href}"]`)).toBeVisible();
+  await expect(page.locator('#ix, a[href^="https://ix-infra.com"]')).toHaveCount(0);
+  await expect(page.getByText(/\bCTO\b|board member|\bday job\b/i)).toHaveCount(0);
+  await expect(page.getByRole("main").locator("figcaption:visible")).toHaveCount(0);
+});
+
+test("the Ix counter anchors the left on desktop and centers in the phone preview", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/");
+  const header = page.getByRole("banner");
+  const button = header.getByRole("link");
+  await expect(button).toBeVisible();
+  expect(Math.abs((await button.boundingBox()).x - (await header.boundingBox()).x)).toBeLessThan(1);
+
+  await page.goto("/mobile-preview.html");
+  const preview = page.locator("iframe");
+  // Check the outer frame. Its scaled iframe can round a fraction of a pixel into the border.
+  await expect(page.locator(".screen")).toBeInViewport({ ratio: 1 });
+  const phone = preview.contentFrame();
+  const counter = phone.getByRole("banner").getByRole("link");
+  await expect(counter).toBeVisible();
+  const metrics = await counter.evaluate(link => {
+    const bounds = link.getBoundingClientRect();
+    return [innerWidth, innerHeight, Math.round(bounds.left + bounds.width / 2)];
+  });
+  expect(metrics).toEqual([390, 844, 195]);
+  await expect(phone.getByRole("navigation")).toBeInViewport({ ratio: .99 });
+});
+
+test("the mobile intro fills the first screen with profiles near the fold", async ({ page }) => {
   for (const viewport of [
     { width: 320, height: 568 },
     { width: 375, height: 667 },
@@ -80,16 +124,17 @@ test("the mobile opening fills one portrait screen before the work section", asy
     await page.setViewportSize(viewport);
     await page.goto("/");
     await page.evaluate(() => document.fonts.ready);
-    const title = await page.getByRole("heading", { level: 1 }).boundingBox();
-    const portrait = await page.getByRole("img", { name: /portrait of Joey/i }).boundingBox();
-    const center = await page.evaluate(() => document.documentElement.clientWidth / 2);
-    expect(title.y + title.height).toBeLessThanOrEqual(portrait.y);
-    for (const box of [title, portrait]) {
-      expect(Math.abs(box.x + box.width / 2 - center)).toBeLessThan(1);
+    await expect(page.getByRole("heading", { level: 1 })).toBeInViewport({ ratio: 1 });
+    await expect(portrait(page)).toBeInViewport({ ratio: 0.9 });
+    const top = await page.locator("#follow").evaluate((footer) => footer.getBoundingClientRect().top + scrollY);
+    const message = `profiles start at ${top}px on ${viewport.width}×${viewport.height}`;
+    expect(top, message).toBeGreaterThanOrEqual(viewport.height * 0.8);
+    expect(top, message).toBeLessThanOrEqual(viewport.height * 1.02);
+    for (const href of externalLinks) {
+      const link = page.locator(`a[href="${href}"]`);
+      await expect(link).toBeInViewport({ ratio: 1 });
+      await expect(link).toHaveAccessibleName(/\S/);
     }
-    const work = page.locator("section").filter({ has: page.locator('a[href="https://ix-infra.com/"]') });
-    const top = await work.evaluate((section) => section.getBoundingClientRect().top + scrollY);
-    expect(Math.abs(top - viewport.height), `work section starts at ${top}px on ${viewport.width}×${viewport.height}`).toBeLessThanOrEqual(16);
   }
 });
 test("no horizontal overflow across narrow, tablet and wide screens", async ({
@@ -108,14 +153,14 @@ test("no horizontal overflow across narrow, tablet and wide screens", async ({
     ).toBeLessThanOrEqual(width);
   }
 });
-test("profile links can receive visible focus in landscape", async ({
+test("repository and profile links can receive visible focus in landscape", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 844, height: 390 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   await page.evaluate(() => document.fonts.ready);
-  for (const href of retained) {
+  for (const href of externalLinks) {
     const link = page.locator(`a[href="${href}"]`).first();
     await link.focus();
     await expect(link).toBeFocused();
@@ -219,7 +264,7 @@ test("homepage and signup remain usable without JavaScript", async ({
   const page = await context.newPage();
   await page.goto("http://127.0.0.1:4173/");
   await expect(page.locator("h1")).toBeVisible();
-  for (const href of retained)
+  for (const href of externalLinks)
     await expect(page.locator(`a[href="${href}"]`).first()).toBeVisible();
   await page.goto("http://127.0.0.1:4173/kartr/");
   await expect(page.locator("#signup")).toHaveAttribute("method", /post/i);

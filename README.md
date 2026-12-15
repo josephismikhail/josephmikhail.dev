@@ -1,6 +1,6 @@
 # Joey Mikhail
 
-A static personal site built around Joey’s ink portrait, hand-lettered name and drawings. The homepage, Kartr signup and phone preview all run from the repository root on GitHub Pages.
+A static personal site built around Joey’s ink portrait, name and six profile links. The homepage, Kartr signup and phone preview all run from the repository root on GitHub Pages.
 
 ## Local development
 
@@ -15,13 +15,17 @@ npm run dev -- --port 5173
 - Phone preview at `http://127.0.0.1:5173/mobile-preview.html`
 - Kartr signup at `http://127.0.0.1:5173/kartr/`
 
-The phone preview displays the live homepage in a 390 × 844 iframe. The Playwright mobile projects also emulate mobile browser and touch behavior.
+The phone preview scales the frame to fit the window while keeping the homepage viewport at 390 × 844. The Playwright mobile projects also emulate mobile browser and touch behavior.
 
 ## Artwork
 
-The opening arranges Joey’s original portrait and lettering among separate drawings from his November 2026 branding folder. The layout changes with the screen shape. On phones the header and illustration together fill the small viewport. The Arsenal shield is a separate crop of the illustrated crest from the first redesign. All other drawings come from the supplied originals.
+The homepage pairs the handwritten lead-in from Joey’s original artwork with custom SVG lettering and the ink portrait. On portrait screens the artwork stacks above a single row of social icons. The full portrait remains in the favicon and touch icon.
 
-The web artwork lives in `assets/ink/`. The header thumbnail and multi-size favicon show Joey’s full portrait. The site serves Inter locally, with its license in `assets/`.
+The artwork lives in `assets/ink/`. The site serves Inter locally, with its license in `assets/`.
+
+## Ix stars
+
+The header links to the public Ix repository. `assets/ix-stars.js` reads the star count from GitHub on load and when the tab becomes visible, reusing a local result for ten minutes. If GitHub is unavailable, the link shows the most recent count from that browser or the dated snapshot in `index.html`. The profile links and artwork work without JavaScript.
 
 ## Validation
 

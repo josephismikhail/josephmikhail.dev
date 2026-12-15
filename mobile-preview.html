@@ -4,9 +4,8 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="robots" content="noindex" />
-    <meta name="theme-color" content="#f6f3ed" />
+    <meta name="theme-color" content="#e8e7e2" />
     <link rel="icon" href="/favicon.ico?portrait=full" />
-    <link rel="apple-touch-icon" href="/assets/ink/portrait-icon.png" />
     <title>Joey · Mobile preview</title>
     <style>
       @font-face {
@@ -16,45 +15,49 @@
         font-weight: 100 900;
       }
       body {
+        --scale: 1;
+        min-height: 100svh;
         margin: 0;
-        background: #f6f3ed;
-        color: #211e20;
-        font: 14px/1.5 Inter, Arial, sans-serif;
         display: grid;
         justify-items: center;
-        padding: 20px 12px;
-        gap: 10px;
+        align-content: center;
+        gap: 14px;
+        background: #e8e7e2;
+        color: #141411;
+        font: 13px/1.5 Inter, Arial, sans-serif;
       }
-      p {
-        margin: 0;
+      p { margin: 0; }
+      a { color: inherit; text-underline-offset: 3px; }
+      .screen {
+        width: calc(402px * var(--scale));
+        height: calc(856px * var(--scale));
+        overflow: clip;
+        border-radius: calc(24px * var(--scale));
+        box-shadow: 0 8px 32px #14141120;
       }
       iframe {
-        width: min(390px, calc(100% - 12px));
-        height: 844px;
-        margin-top: 6px;
-        border: 6px solid #211e20;
-        border-radius: 22px;
-        background: #f6f3ed;
-        box-sizing: content-box;
-        box-shadow: 0 8px 24px #211e2017;
-      }
-      a {
-        color: #58364d;
-        text-underline-offset: 3px;
-      }
-      h1 {
-        font-size: 18px;
-        letter-spacing: -0.035em;
-        margin: 0;
+        display: block;
+        transform-origin: top left;
+        transform: scale(var(--scale));
+        border: 6px solid #141411;
+        border-radius: 24px;
+        background: #f7f5ee;
       }
     </style>
   </head>
   <body>
-    <h1>Joey · Mobile preview</h1>
-    <p>
-      390 × 844 ·
-      <a href="/" target="_blank" rel="noopener">Open full site ↗</a>
-    </p>
-    <iframe src="/" title="Mobile preview of Joey’s site"></iframe>
+    <p>390 × 844 &nbsp;·&nbsp; <a href="/" target="_blank" rel="noopener">Open full site ↗</a></p>
+    <div class="screen">
+      <iframe src="/" width="390" height="844" title="Mobile preview of Joey’s site"></iframe>
+    </div>
+    <script>
+      // Scale the frame around its fixed viewport so the site keeps its phone breakpoints.
+      function fitPreview() {
+        const scale = Math.min(1, (innerWidth - 24) / 402, (innerHeight - 68) / 856);
+        document.body.style.setProperty("--scale", Math.max(0.25, scale));
+      }
+      fitPreview();
+      addEventListener("resize", fitPreview);
+    </script>
   </body>
 </html>
