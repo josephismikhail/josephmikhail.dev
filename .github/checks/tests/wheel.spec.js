@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 
 const phone = { width: 390, height: 844 };
 const profiles = page => page.locator("#follow .profiles a");
@@ -35,14 +36,51 @@ async function topProfile(page) {
 
 test.describe("scrolling the wheel", () => {
   test.use({ viewport: phone, reducedMotion: "no-preference" });
-  test("the chevron reveals the wheel and further scrolling changes the selected link", async ({ page }) => {
+  test("short scrolls accumulate even when the wheel settles between them", async ({ page }) => {
     await page.getByRole("button", { name: "Show social wheel" }).click();
     const result = page.getByRole("status");
     await expect(result).toHaveText(/\S/);
     const first = await result.textContent();
-    await page.evaluate(() => window.scrollBy(0, innerHeight * .1));
+    // Each nudge moves less than half a sector. Wait for the first to
+    // return to its original position before sending the second.
+    const start = (await topProfile(page)).x;
+    await page.evaluate(() => window.scrollBy(0, 30));
+    await expect.poll(async () => (await topProfile(page)).x).toBeGreaterThan(start + 4);
+    await expect.poll(async () => (await topProfile(page)).x).toBeCloseTo(start, 1);
+    await page.evaluate(() => window.scrollBy(0, 30));
     await expect(result).not.toHaveText(first);
     await expect(page.locator(".selection a")).toHaveAttribute("href", (await topProfile(page)).href);
+  });
+
+  test("keyboard users can open the wheel and spin without hunting for focus", async ({ page }) => {
+    await page.getByRole("button", { name: "Show social wheel" }).press("Enter");
+    await expect(spin(page)).toBeFocused();
+    const result = page.getByRole("status");
+    await expect(result).toHaveText(/\S/);
+    const first = await result.textContent();
+    await page.keyboard.press("Space");
+    await expect(result).not.toHaveText(first);
+    await expect(spin(page)).toBeFocused();
+  });
+
+  test("the links and caption stay clear on a narrow phone with large type", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.addStyleTag({ content: ":root { font-size: 200% }" });
+    const reveal = fraction => page.evaluate(p => {
+      const row = document.querySelector(".profiles");
+      window.scrollTo(0, document.querySelector("footer").offsetTop - (innerHeight - row.offsetHeight) * (1 - p));
+    }, fraction);
+    await reveal(.22);
+    const logos = page.locator(".profiles svg");
+    await expect.poll(async () => {
+      const boxes = await logos.evaluateAll(icons => icons.map(icon => icon.getBoundingClientRect().toJSON()));
+      return boxes[0].top - boxes[1].bottom;
+    }).toBeGreaterThan(0);
+    await reveal(.82);
+    await expect(page.locator(".selection a")).toBeVisible();
+    const name = await page.locator(".selection a").boundingBox();
+    const pointer = await page.locator(".pointer").boundingBox();
+    expect(name.y + name.height + 5).toBeLessThan(pointer.y);
   });
 });
 
@@ -86,6 +124,33 @@ test.describe("phone social wheel", () => {
     await page.mouse.move(x + (y - start.y), y, { steps: 12 });
     await expect.poll(async () => (await topProfile(page)).href).not.toBe(start.href);
     await page.mouse.up();
+  });
+
+  test("all six links are reachable while the wheel is open", async ({ page }) => {
+    for (const link of await profiles(page).all()) {
+      await link.focus();
+      await expect(link).toBeFocused();
+      // Transformed bounds are fractional, even when entirely in view.
+      await expect(link).toBeInViewport({ ratio: .999 });
+      await link.click({ trial: true });
+    }
+    const results = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+      .analyze();
+    expect(results.violations).toEqual([]);
+  });
+
+  test("changing motion preferences mid-spin restores usable links and resets the wheel", async ({ page }) => {
+    await spin(page).click();
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expectRow(page);
+    await expect(page.locator(".selection a")).not.toHaveAttribute("href");
+    await expect(page.locator("[role=status]")).toHaveText("");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await expect(page.getByRole("button", { name: "Show social wheel" })).toBeInViewport();
+    await scrollToEnd(page);
+    await expect(page.getByRole("status")).toHaveText(/\S/);
+    await expect(page.locator(".selection a")).toHaveAttribute("href", (await topProfile(page)).href);
   });
 
   test("a straight swipe does not open a link, but a tap still can", async ({ page, hasTouch }) => {

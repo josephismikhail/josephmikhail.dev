@@ -267,7 +267,7 @@ footer { background: var(--ink); color: var(--paper); }
   border-radius: 50%;
   mix-blend-mode: difference;
 }
-.wheel .profiles svg { pointer-events: none; }
+.wheel .profiles svg { max-width: 7vw; pointer-events: none; }
 .wheel .dial {
   display: block;
   position: absolute;
@@ -281,6 +281,8 @@ footer { background: var(--ink); color: var(--paper); }
   pointer-events: none;
 }
 .sector, .rim { position: absolute; inset: 0; width: 100%; }
+/* A translucent sector would wash out the logo as the rim fades in. */
+.sector { visibility: hidden; }
 .rim { background: url("/assets/ink/wheel.svg") center / contain no-repeat; }
 .pointer {
   position: absolute;
@@ -313,7 +315,6 @@ footer { background: var(--ink); color: var(--paper); }
   justify-items: center;
   gap: min(1svh, 9px);
   visibility: hidden;
-  opacity: 0;
 }
 .find { width: min(29vw, 13svh, 145px); transform: rotate(-5deg); }
 .selection a {
@@ -336,8 +337,8 @@ footer { background: var(--ink); color: var(--paper); }
   background: currentColor;
   clip-path: polygon(0 52%,22% 17%,58% 3%,100% 26%,56% 34%,78% 56%,25% 78%,12% 100%,17% 68%,45% 48%,3% 83%);
 }
+/* Horizontal flicks turn the wheel. A vertical swipe always scrolls the page. */
 .ready .dial, .ready .profiles a { touch-action: pan-y pinch-zoom; }
-.pinned .dial, .pinned .profiles a { touch-action: pinch-zoom; }
 .ready .dial { pointer-events: auto; cursor: grab; }
 .ready .dial:active { cursor: grabbing; }
-.ready .spin, .show-name .selection { visibility: visible; }
+.ready .sector, .ready .spin, .show-name .selection { visibility: visible; }

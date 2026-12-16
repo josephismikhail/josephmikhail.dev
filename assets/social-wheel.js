@@ -12,8 +12,10 @@ const openWheel = stage.querySelector(".open-wheel");
 const selection = stage.querySelector(".selection");
 const profile = selection.querySelector("a");
 const status = stage.querySelector("[role=status]");
+// The illustrated rim and highlighted wedge are drawn for six profiles.
 const step = 360 / links.length;
 const startAngle = -(360 - step) / 2;
+const showCaption = .76;
 const clamp = n => Math.max(0, Math.min(1, n));
 const lerp = (from, to, amount) => from + (to - from) * amount;
 
@@ -24,9 +26,10 @@ function enableWheel() {
   let starts, radius, centerX, centerY, progress;
   let angle = startAngle;
   let scrollAngle = startAngle;
-  let target = startAngle;
+  let scrollTarget;
   let active = -1;
   let animation, lastScroll, drag;
+  let focusSpin = false;
 
   // Move the original links from their flex positions into an arc, then turn
   // the finished ring. Keep the glyphs upright as the pen strokes rotate.
@@ -41,8 +44,9 @@ function enableWheel() {
       const radians = (angle + i * step) * Math.PI / 180;
       const x = centerX + Math.sin(radians) * radius * scale;
       const y = centerY - Math.cos(radians) * radius * scale;
-      const dx = (x - starts[i].x) * spread;
-      const dy = lerp(centerY, y, spread) - starts[i].y;
+      // Separate vertically before the two outer links swing inward.
+      const dx = (x - starts[i].x) * spread ** 2;
+      const dy = lerp(centerY, y, Math.sqrt(spread)) - starts[i].y;
       const size = 1 + spread * (.34 + (i === index && progress > .55 ? .3 : 0));
       link.style.transform = `translate(${dx}px,${dy}px) scale(${size})`;
     });
@@ -52,12 +56,13 @@ function enableWheel() {
     sector.style.transform = `rotate(${tick}deg)`;
     pointer.style.transform = `rotate(${-16 * (tick / (step / 2)) ** 5}deg)`;
 
-    if (progress > .74 && index !== active) {
+    if (progress >= showCaption && index !== active) {
       active = index;
       profile.querySelector("span").textContent = links[index].textContent.trim();
       profile.href = links[index].href;
-    } else if (progress <= .74 && active !== -1) {
+    } else if (progress < showCaption && active !== -1) {
       profile.removeAttribute("href");
+      status.textContent = "";
       active = -1;
     }
   }
@@ -69,11 +74,12 @@ function enableWheel() {
   }
 
   // A flick and a tap share the same deceleration and land on a whole sector.
-  function coast(distance) {
+  function coast(distance, fromScroll = false) {
     stop();
     const start = performance.now();
     const from = angle;
-    target = Math.round((from + distance) / step) * step;
+    const target = Math.round((from + distance) / step) * step;
+    if (!fromScroll) scrollTarget = null;
     const duration = 220 + Math.min(1800, Math.abs(target - from) * 2.6);
     function frame(now) {
       const t = clamp((now - start) / duration);
@@ -90,21 +96,22 @@ function enableWheel() {
   function followScroll(delta) {
     if (lastScroll == null) {
       stop();
-      target = angle;
+      // Keep the fractional sector across pauses so small scrolls add up.
+      scrollTarget ??= angle;
       let previous = performance.now();
       function follow(now) {
         const elapsed = Math.max(0, now - previous);
         previous = now;
-        angle = lerp(angle, target, 1 - Math.exp(-elapsed / 75));
+        angle = lerp(angle, scrollTarget, 1 - Math.exp(-elapsed / 75));
         paint();
-        if (now - lastScroll > 100 && Math.abs(angle - target) < 1) {
-          coast(target - angle);
+        if (now - lastScroll > 100 && Math.abs(angle - scrollTarget) < 1) {
+          coast(scrollTarget - angle, true);
         } else animation = requestAnimationFrame(follow);
       }
       animation = requestAnimationFrame(follow);
     }
     lastScroll = performance.now();
-    target += delta;
+    scrollTarget += delta;
   }
 
   function scroll() {
@@ -119,21 +126,25 @@ function enableWheel() {
       followScroll(next - scrollAngle);
     } else {
       stop();
+      scrollTarget = null;
       drag = null;
       // Unwind a manual spin before the ring unfolds back into the row.
-      const delta = (angle - next) % 360;
+      const delta = (angle - scrollAngle) % 360;
       angle = next + (delta - Math.round(delta / 360) * 360) * clamp((progress - .36) / .16);
     }
     scrollAngle = next;
     centerY = lerp(starts[0].y, height * .58, 1 - (1 - progress) ** 1.45);
     openWheel.hidden = progress > .04;
     stage.classList.toggle("ready", ready);
-    stage.classList.toggle("pinned", top <= 1);
-    stage.classList.toggle("show-name", progress > .74);
+    stage.classList.toggle("show-name", progress >= showCaption);
     dial.inert = !ready;
-    dial.style.opacity = clamp((progress - .35) / .22);
-    selection.style.opacity = clamp((progress - .74) / .22);
+    dial.style.opacity = clamp((progress - .35) / .17);
+    selection.style.transform = `translateY(${centerY - height * .58}px)`;
     paint();
+    if (focusSpin && ready) {
+      spin.focus({ preventScroll: true });
+      focusSpin = false;
+    }
   }
 
   function measure() {
@@ -150,7 +161,10 @@ function enableWheel() {
   [stage, row, dial].forEach(element => observer.observe(element));
   measure();
   window.addEventListener("scroll", scroll, { signal, passive: true });
-  openWheel.addEventListener("click", () => footer.scrollIntoView({ behavior: "smooth" }), { signal });
+  openWheel.addEventListener("click", event => {
+    focusSpin = event.detail === 0;
+    footer.scrollIntoView({ behavior: focusSpin ? "instant" : "smooth" });
+  }, { signal });
   spin.addEventListener("click", () => {
     const jumps = 1 + Math.floor(Math.random() * (links.length - 1));
     coast(360 + jumps * step);
@@ -174,11 +188,12 @@ function enableWheel() {
   }, { signal });
   stage.addEventListener("pointerdown", event => {
     dragged = false;
-    if (profile.contains(event.target)) stop();
+    if (profile.contains(event.target)) return coast(0);
     if (dial.inert || !event.isPrimary || event.button !== 0 || event.target.closest("button")) return;
     const target = event.target.closest(".dial, .profiles a");
     if (!target) return;
     stop();
+    scrollTarget = null;
     const box = dial.getBoundingClientRect();
     drag = { x: box.x + box.width / 2, y: box.y + box.height / 2,
       id: event.pointerId, time: event.timeStamp, speed: 0, startX: event.clientX, startY: event.clientY };
@@ -212,8 +227,9 @@ function enableWheel() {
     observer.disconnect();
     controller.abort();
     footer.classList.remove("wheel");
-    stage.classList.remove("ready", "show-name", "pinned");
+    stage.classList.remove("ready", "show-name");
     profile.removeAttribute("href");
+    status.textContent = "";
     links.forEach(link => link.style.removeProperty("transform"));
   };
 }
@@ -221,7 +237,7 @@ function enableWheel() {
 let disableWheel;
 function syncWheel() {
   disableWheel?.();
-  if (phones.matches) disableWheel = enableWheel();
+  disableWheel = phones.matches && links.length === 6 ? enableWheel() : null;
 }
 phones.addEventListener("change", syncWheel);
 syncWheel();
