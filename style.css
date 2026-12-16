@@ -226,7 +226,8 @@ footer { background: var(--ink); color: var(--paper); }
   .repo, .stars svg, .profiles a::after { transition: none; }
 }
 
-/* Only the mobile script opts into the longer, scrollable footer. */
+/* Keep the viewport still when a forward swipe reaches the end of the wheel. */
+:root:has(.wheel .show-name) { overscroll-behavior-y: none; }
 .wheel {
   height: 155dvh;
   background: var(--ink) url("/assets/ink/paper.webp");
@@ -342,3 +343,31 @@ footer { background: var(--ink); color: var(--paper); }
 .ready .dial { pointer-events: auto; cursor: grab; }
 .ready .dial:active { cursor: grabbing; }
 .ready .sector, .ready .spin, .show-name .selection { visibility: visible; }
+
+@media (min-width: 741px) and (orientation: landscape) {
+  /* Mirror the two-column portrait above. Shrink the labels before the
+     logos converge, keeping each link's hit area centered on its icon. */
+  .wheel .profiles a {
+    min-width: 44px;
+    justify-content: center;
+    gap: calc(.65em * var(--labels, 1));
+  }
+  .wheel .profiles a span, .wheel .profiles a::after {
+    font-size: calc(1em * var(--labels, 1));
+    opacity: var(--labels, 1);
+  }
+  .wheel .dial {
+    left: calc(50% + min(21vw, 350px));
+    width: min(44vw, 72svh, 720px);
+  }
+  .wheel .selection {
+    left: calc(50% - min(23vw, 380px));
+    top: 52%;
+    gap: 1.8svh;
+  }
+  .find { width: min(15vw, 25svh, 226px); }
+  .selection a { font-size: min(6.2vw, 11svh, 102px); }
+}
+@media (orientation: portrait) {
+  .wheel .profiles a::after { display: none; }
+}

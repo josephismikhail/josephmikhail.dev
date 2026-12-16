@@ -174,8 +174,40 @@ test.describe("phone social wheel", () => {
   });
 });
 
+test.describe("desktop social wheel", () => {
+  test.use({ viewport: { width: 1280, height: 800 }, reducedMotion: "no-preference" });
+  test("the labeled row becomes a wheel and keeps turning at the end", async ({ page, isMobile }) => {
+    await expectRow(page);
+    const label = profiles(page).first().locator("span");
+    await expect(label).toBeVisible();
+    await scrollToEnd(page);
+    const result = page.getByRole("status");
+    await expect(result).toHaveText(/\S/);
+    const wheel = page.locator(".dial");
+    const box = await wheel.boundingBox();
+    const name = await page.locator(".selection a").boundingBox();
+    expect(name.x + name.width).toBeLessThan(box.x);
+    for (const link of await profiles(page).all()) {
+      await expect(link).toHaveAccessibleName(/\S/);
+      await link.click({ trial: true });
+    }
+    await page.mouse.move(150, 400);
+    for (let i = 0; i < 3; i++) {
+      const initial = await result.textContent();
+      if (isMobile) await wheel.dispatchEvent("wheel", { deltaY: 115 });
+      else await page.mouse.wheel(0, 115);
+      await expect(result).not.toHaveText(initial);
+      await expect(page.locator(".selection a")).toHaveAttribute("href", (await topProfile(page)).href);
+      expect((await wheel.boundingBox()).y).toBeCloseTo(box.y, 0);
+    }
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expectRow(page);
+    await expect(label).toBeVisible();
+  });
+});
+
 for (const [mode, options] of [
-  ["desktop", { viewport: { width: 1280, height: 800 } }],
+  ["desktop reduced motion", { viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" }],
   ["reduced motion", { viewport: phone, reducedMotion: "reduce" }],
   ["without JavaScript", { viewport: phone, javaScriptEnabled: false }],
 ]) {
