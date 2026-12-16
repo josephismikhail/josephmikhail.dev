@@ -190,10 +190,14 @@ test.describe("desktop social wheel", () => {
     }
     await expect(result).not.toHaveText(initial);
     const next = await result.textContent();
+    // Some browsers leave a few pixels of physical scroll below the pinned
+    // dial. Forward keys must still advance a whole sector there.
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight - innerHeight - 8));
     await page.keyboard.press("ArrowDown");
     await expect(result).not.toHaveText(next);
+    const beforeBack = await page.evaluate(() => scrollY);
     await page.keyboard.press("ArrowUp");
-    await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - innerHeight - scrollY)).toBeGreaterThan(1);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeLessThan(beforeBack - 1);
   });
 
   test("large text keeps six distinct icons and landscape phones keep the caption beside the wheel", async ({ page }) => {

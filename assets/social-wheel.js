@@ -181,21 +181,19 @@ function enableWheel() {
 
   // Native scrolling turns the dial up to the page boundary. Apply the
   // unused part of the last wheel event too, even a few pixels from the end.
-  const remaining = () => {
-    const distance = footer.getBoundingClientRect().bottom - innerHeight;
-    return distance > 1 ? distance : 0;
-  };
+  const pinned = () => footer.getBoundingClientRect().top <= 1;
   stage.addEventListener("wheel", event => {
     if (event.deltaY <= 0 || event.ctrlKey) return;
     const unit = event.deltaMode === 1 ? 18 : event.deltaMode === 2 ? innerHeight : 1;
-    const extra = event.deltaY * unit - remaining();
+    const remaining = footer.getBoundingClientRect().bottom - innerHeight;
+    const extra = event.deltaY * unit - (remaining > 1 ? remaining : 0);
     if (extra > 0) followScroll(Math.min(extra * .55, 120));
   }, { signal, passive: true });
 
   window.addEventListener("keydown", event => {
     if (event.key !== "ArrowDown" && event.key !== "PageDown") return;
     if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-    if (remaining()) return;
+    if (!pinned()) return;
     event.preventDefault();
     followScroll(step);
   }, { signal });
@@ -206,7 +204,7 @@ function enableWheel() {
   let swipe;
   stage.addEventListener("touchstart", event => {
     swipe = null;
-    if (event.touches.length !== 1 || window.visualViewport?.scale > 1 || footer.getBoundingClientRect().top > 1) return;
+    if (event.touches.length !== 1 || window.visualViewport?.scale > 1 || !pinned()) return;
     const touch = event.touches[0];
     swipe = { x: touch.clientX, y: touch.clientY, turning: false };
   }, { signal, passive: true });
