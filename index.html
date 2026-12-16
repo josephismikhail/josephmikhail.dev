@@ -19,6 +19,7 @@
     <link rel="preload" href="/assets/inter.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/style.css" />
     <script type="module" src="/assets/ix-stars.js"></script>
+    <script type="module" src="/assets/social-wheel.js"></script>
   </head>
   <body>
     <a class="skip" href="#main" tabindex="0">Skip to content</a>
@@ -81,46 +82,85 @@
     </main>
 
     <footer id="follow">
-      <nav class="profiles frame" aria-label="Social profiles">
-        <a href="https://github.com/josephismikhail" target="_blank" rel="noopener noreferrer me">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#github"/></svg>
-          <span>GitHub</span>
-        </a>
-        <a href="https://www.linkedin.com/in/josephismikhail/" target="_blank" rel="noopener noreferrer me">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path fill-rule="evenodd" d="M3 1.5h18a1.5 1.5 0 0 1 1.5 1.5v18a1.5 1.5 0 0 1-1.5 1.5H3A1.5 1.5 0 0 1 1.5 21V3A1.5 1.5 0 0 1 3 1.5ZM4.6 9.4v10h3.1v-10ZM6.15 4.44a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 1 0 0-3.6Zm3.5 4.96v10h3.1v-4.95c0-1.31.25-2.58 1.88-2.58 1.6 0 1.63 1.5 1.63 2.67v4.86h3.1V14c0-2.66-.57-4.85-3.75-4.85a3.3 3.3 0 0 0-2.96 1.63h-.05V9.4Z"/>
+      <div class="wheel-stage">
+        <div class="dial">
+          <svg class="sector" aria-hidden="true" viewBox="0 0 400 400">
+            <path d="M200 200L114 51Q199 1 286 51Z"/>
           </svg>
-          <span>LinkedIn</span>
-        </a>
-        <a href="https://www.instagram.com/joey._ix/" target="_blank" rel="noopener noreferrer me">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <g fill="none" stroke="currentColor" stroke-width="2.15">
-              <rect x="2.25" y="2.25" width="19.5" height="19.5" rx="5.8"/>
-              <circle cx="12" cy="12" r="4.6"/>
+          <div class="rim"></div>
+          <svg class="pointer" viewBox="0 0 56 68" aria-hidden="true">
+            <path fill="#141411" stroke="currentColor" stroke-width="3" d="M4 6L52 4 29 63Q15 32 4 6Z"/>
+            <path d="M9 10L47 8 28 49Z"/>
+            <path fill="none" stroke="#141411" stroke-width="2.5" d="M14 17L24 9M17 22L35 9M19 28L42 11M22 32L38 20"/>
+          </svg>
+          <button class="spin" type="button" aria-label="Spin the wheel">
+            <svg viewBox="0 0 100 100" aria-hidden="true">
+              <path d="M50 4C78 3 96 22 97 49S79 95 51 96C22 97 4 76 4 51S24 3 50 4Z"/>
+              <g fill="none" stroke="#141411" stroke-linecap="round" stroke-linejoin="round" transform="rotate(-8 50 50)">
+                <path stroke-width="4.2" d="M33 40C26 35 11 46 24 50C44 55 22 68 17 60M38 62L42 38C61 34 55 50 41 51M61 39L57 61M66 61L70 39L78 61 83 37"/>
+                <path stroke-width="2.5" d="M28 27Q49 10 72 27L69 18M72 27L62 27M70 71Q50 88 28 72L31 81M28 72L38 71"/>
+              </g>
+            </svg>
+          </button>
+        </div>
+        <nav class="profiles frame" aria-label="Social profiles">
+          <a href="https://github.com/josephismikhail" target="_blank" rel="noopener noreferrer me">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#github"/></svg>
+            <span>GitHub</span>
+          </a>
+          <a href="https://www.linkedin.com/in/josephismikhail/" target="_blank" rel="noopener noreferrer me">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path fill-rule="evenodd" d="M3 1.5h18a1.5 1.5 0 0 1 1.5 1.5v18a1.5 1.5 0 0 1-1.5 1.5H3A1.5 1.5 0 0 1 1.5 21V3A1.5 1.5 0 0 1 3 1.5ZM4.6 9.4v10h3.1v-10ZM6.15 4.44a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 1 0 0-3.6Zm3.5 4.96v10h3.1v-4.95c0-1.31.25-2.58 1.88-2.58 1.6 0 1.63 1.5 1.63 2.67v4.86h3.1V14c0-2.66-.57-4.85-3.75-4.85a3.3 3.3 0 0 0-2.96 1.63h-.05V9.4Z"/>
+            </svg>
+            <span>LinkedIn</span>
+          </a>
+          <a href="https://www.instagram.com/joey._ix/" target="_blank" rel="noopener noreferrer me">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <g fill="none" stroke="currentColor" stroke-width="2.15">
+                <rect x="2.25" y="2.25" width="19.5" height="19.5" rx="5.8"/>
+                <circle cx="12" cy="12" r="4.6"/>
+              </g>
+              <circle cx="17.9" cy="6.2" r="1.35"/>
+            </svg>
+            <span>Instagram</span>
+          </a>
+          <a href="https://www.tiktok.com/@joey._ix" target="_blank" rel="noopener noreferrer me">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M13 .9h3.8a5.7 5.7 0 0 0 5.6 5.6v3.84a9.42 9.42 0 0 1-5.6-1.86v7.43a7.18 7.18 0 1 1-7.2-7.2q.54 0 1.08.08v3.95a3.35 3.35 0 1 0 2.32 3.17Z"/>
+            </svg>
+            <span>TikTok</span>
+          </a>
+          <a href="https://www.youtube.com/@joey_ixinfra" target="_blank" rel="noopener noreferrer me">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path fill-rule="evenodd" d="M12 3.6s-7.52 0-9.39.51A3.02 3.02 0 0 0 .5 6.23C0 8.1 0 12 0 12s0 3.91.5 5.78a3.02 3.02 0 0 0 2.11 2.11C4.48 20.4 12 20.4 12 20.4s7.52 0 9.39-.51a3.02 3.02 0 0 0 2.11-2.11C24 15.91 24 12 24 12s0-3.9-.5-5.77a3.02 3.02 0 0 0-2.11-2.12C19.52 3.6 12 3.6 12 3.6ZM9.6 8.4v7.2l6.24-3.6Z"/>
+            </svg>
+            <span>YouTube</span>
+          </a>
+          <a href="https://x.com/josephismikhail" target="_blank" rel="noopener noreferrer me">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path fill-rule="evenodd" d="M1 1.5h6.8l5.58 7.42L20 1.5h2.53l-7.98 8.93L23.56 22.5h-6.78l-6.11-8.16-7.31 8.16H.8l8.69-9.68ZM4.64 3.32l13.08 17.35h2.24L6.89 3.32Z"/>
+            </svg>
+            <span class="visually-hidden">X</span>
+          </a>
+        </nav>
+        <button type="button" class="open-wheel" aria-label="Show social wheel"></button>
+        <div class="selection">
+          <svg class="find" aria-hidden="true" viewBox="0 0 172 36">
+            <g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 8Q16 2 11 6Q6 9 8 32M2 17L17 15M22 14L21 26M23 7L23 6M30 14L29 26C32 15 41 8 40 19L40 26M57 16C56 10 45 16 46 23C47 30 57 24 59 13L61 3Q57 22 60 26"/>
+              <path d="M77 14L76 27C81 11 88 8 86 25C91 12 98 8 97 20L98 26M104 21C116 20 116 12 111 13C105 13 97 32 115 24"/>
+              <path d="M140 13C132 12 128 28 137 26C144 25 146 14 139 14M150 14L149 26C155 11 161 11 161 17L162 26"/>
             </g>
-            <circle cx="17.9" cy="6.2" r="1.35"/>
           </svg>
-          <span>Instagram</span>
-        </a>
-        <a href="https://www.tiktok.com/@joey._ix" target="_blank" rel="noopener noreferrer me">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M13 .9h3.8a5.7 5.7 0 0 0 5.6 5.6v3.84a9.42 9.42 0 0 1-5.6-1.86v7.43a7.18 7.18 0 1 1-7.2-7.2q.54 0 1.08.08v3.95a3.35 3.35 0 1 0 2.32 3.17Z"/>
-          </svg>
-          <span>TikTok</span>
-        </a>
-        <a href="https://www.youtube.com/@joey_ixinfra" target="_blank" rel="noopener noreferrer me">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path fill-rule="evenodd" d="M12 3.6s-7.52 0-9.39.51A3.02 3.02 0 0 0 .5 6.23C0 8.1 0 12 0 12s0 3.91.5 5.78a3.02 3.02 0 0 0 2.11 2.11C4.48 20.4 12 20.4 12 20.4s7.52 0 9.39-.51a3.02 3.02 0 0 0 2.11-2.11C24 15.91 24 12 24 12s0-3.9-.5-5.77a3.02 3.02 0 0 0-2.11-2.12C19.52 3.6 12 3.6 12 3.6ZM9.6 8.4v7.2l6.24-3.6Z"/>
-          </svg>
-          <span>YouTube</span>
-        </a>
-        <a href="https://x.com/josephismikhail" target="_blank" rel="noopener noreferrer me">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path fill-rule="evenodd" d="M1 1.5h6.8l5.58 7.42L20 1.5h2.53l-7.98 8.93L23.56 22.5h-6.78l-6.11-8.16-7.31 8.16H.8l8.69-9.68ZM4.64 3.32l13.08 17.35h2.24L6.89 3.32Z"/>
-          </svg>
-          <span class="visually-hidden">X</span>
-        </a>
-      </nav>
+          <a target="_blank" rel="noopener noreferrer me">
+            <span></span>
+            <svg viewBox="0 0 30 30" aria-hidden="true">
+              <path d="M3 27Q12 17 26 4M7 5L27 3 26 23" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </a>
+          <span class="visually-hidden" role="status"></span>
+        </div>
+      </div>
     </footer>
   </body>
 </html>

@@ -130,6 +130,7 @@ h1 {
 }
 
 footer { background: var(--ink); color: var(--paper); }
+.dial, .selection, .open-wheel { display: none; }
 .profiles {
   min-height: var(--foot);
   justify-content: space-between;
@@ -224,3 +225,119 @@ footer { background: var(--ink); color: var(--paper); }
 @media (prefers-reduced-motion: reduce) {
   .repo, .stars svg, .profiles a::after { transition: none; }
 }
+
+/* Only the mobile script opts into the longer, scrollable footer. */
+.wheel {
+  height: 155dvh;
+  background: var(--ink) url("/assets/ink/paper.webp");
+  background-blend-mode: multiply;
+}
+.wheel .wheel-stage {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  overflow: clip;
+  isolation: isolate;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.wheel .open-wheel:not([hidden]) {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  top: calc(var(--foot) - 26px);
+  left: calc(50% - 17px);
+  width: 34px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.open-wheel::before {
+  content: "";
+  width: 18px;
+  height: 8px;
+  background: var(--paper);
+  clip-path: polygon(0 0, 48% 66%, 100% 3%, 99% 27%, 48% 100%, 2% 26%);
+  opacity: .75;
+}
+.wheel .profiles a {
+  -webkit-user-drag: none;
+  border-radius: 50%;
+  mix-blend-mode: difference;
+}
+.wheel .profiles svg { pointer-events: none; }
+.wheel .dial {
+  display: block;
+  position: absolute;
+  width: min(95vw, 54svh, 480px);
+  aspect-ratio: 1;
+  left: 50%;
+  top: 0;
+  translate: -50% -50%;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+}
+.sector, .rim { position: absolute; inset: 0; width: 100%; }
+.rim { background: url("/assets/ink/wheel.svg") center / contain no-repeat; }
+.pointer {
+  position: absolute;
+  width: 12%;
+  top: -7.5%;
+  left: 44%;
+  transform-origin: 50% 15%;
+}
+.spin {
+  visibility: hidden;
+  color: inherit;
+  background: none;
+  border-radius: 50%;
+  border: 0;
+  padding: 0;
+  width: 25%;
+  position: absolute;
+  inset: 37.5%;
+  cursor: pointer;
+}
+.spin svg { width: 100%; }
+.spin:focus-visible { outline: 2px solid; outline-offset: 5px; }
+.spin:active { scale: .94; }
+.wheel .selection {
+  position: absolute;
+  top: 19%;
+  left: 50%;
+  translate: -50% -50%;
+  display: grid;
+  justify-items: center;
+  gap: min(1svh, 9px);
+  visibility: hidden;
+  opacity: 0;
+}
+.find { width: min(29vw, 13svh, 145px); transform: rotate(-5deg); }
+.selection a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: .32em;
+  min-height: 44px;
+  font-size: min(10.5vw, 5.7svh, 54px);
+  line-height: 1.1;
+  font-weight: 730;
+  letter-spacing: -.055em;
+}
+.selection a svg { width: .65em; }
+.selection a::after {
+  content: "";
+  position: absolute;
+  inset: 100% -4% auto;
+  height: .19em;
+  background: currentColor;
+  clip-path: polygon(0 52%,22% 17%,58% 3%,100% 26%,56% 34%,78% 56%,25% 78%,12% 100%,17% 68%,45% 48%,3% 83%);
+}
+.ready .dial, .ready .profiles a { touch-action: pan-y pinch-zoom; }
+.pinned .dial, .pinned .profiles a { touch-action: pinch-zoom; }
+.ready .dial { pointer-events: auto; cursor: grab; }
+.ready .dial:active { cursor: grabbing; }
+.ready .spin, .show-name .selection { visibility: visible; }
