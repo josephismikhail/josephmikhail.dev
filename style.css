@@ -235,6 +235,7 @@ footer { background: var(--ink); color: var(--paper); }
 }
 .wheel .wheel-stage {
   position: sticky;
+  container-type: inline-size;
   top: 0;
   height: 100dvh;
   overflow: clip;
@@ -268,7 +269,7 @@ footer { background: var(--ink); color: var(--paper); }
   border-radius: 50%;
   mix-blend-mode: difference;
 }
-.wheel .profiles svg { max-width: 7vw; pointer-events: none; }
+.wheel .profiles svg { max-width: min(7vw, 28px); pointer-events: none; }
 .wheel .dial {
   display: block;
   position: absolute;
@@ -338,7 +339,7 @@ footer { background: var(--ink); color: var(--paper); }
   background: currentColor;
   clip-path: polygon(0 52%,22% 17%,58% 3%,100% 26%,56% 34%,78% 56%,25% 78%,12% 100%,17% 68%,45% 48%,3% 83%);
 }
-/* Horizontal flicks turn the wheel. A vertical swipe always scrolls the page. */
+/* Horizontal flicks turn the wheel. Downward swipes return to the portrait. */
 .ready .dial, .ready .profiles a { touch-action: pan-y pinch-zoom; }
 .ready .dial { pointer-events: auto; cursor: grab; }
 .ready .dial:active { cursor: grabbing; }
@@ -356,6 +357,10 @@ footer { background: var(--ink); color: var(--paper); }
     font-size: calc(1em * var(--labels, 1));
     opacity: var(--labels, 1);
   }
+}
+/* Landscape phones need the pointer beside the caption, even if there
+   isn't room to display the labels in the opening row. */
+@media (min-width: 500px) and (orientation: landscape) {
   .wheel .dial {
     left: calc(50% + min(21vw, 350px));
     width: min(44vw, 72svh, 720px);
@@ -369,5 +374,9 @@ footer { background: var(--ink); color: var(--paper); }
   .selection a { font-size: min(6.2vw, 11svh, 102px); }
 }
 @media (orientation: portrait) {
+  .wheel .profiles a::after { display: none; }
+}
+@container (max-width: 44rem) {
+  .wheel .profiles a span { position: absolute; clip-path: inset(50%); }
   .wheel .profiles a::after { display: none; }
 }

@@ -1,5 +1,5 @@
 const motion = matchMedia("(prefers-reduced-motion: no-preference)");
-const wide = matchMedia("(min-width: 741px) and (orientation: landscape)");
+const wide = matchMedia("(min-width: 500px) and (orientation: landscape)");
 const footer = document.querySelector("#follow");
 const stage = footer.querySelector(".wheel-stage");
 const row = stage.querySelector(".profiles");
@@ -23,7 +23,7 @@ function enableWheel() {
   const controller = new AbortController();
   const { signal } = controller;
   footer.classList.add("wheel");
-  let starts, radius, centerX, centerY, progress, logoScale, showCaption;
+  let starts, radius, centerX, centerY, progress, logoScale, showCaption, travel;
   let angle = startAngle;
   let scrollAngle = startAngle;
   let scrollTarget;
@@ -86,7 +86,10 @@ function enableWheel() {
       angle = lerp(from, target, 1 - (1 - t) ** 3);
       paint();
       if (t < 1) animation = requestAnimationFrame(frame);
-      else if (active !== -1) status.textContent = profile.textContent.trim();
+      else {
+        animation = null;
+        if (active !== -1) status.textContent = profile.textContent.trim();
+      }
     }
     animation = requestAnimationFrame(frame);
   }
@@ -119,7 +122,7 @@ function enableWheel() {
     const height = stage.offsetHeight;
     const start = Math.min(footer.offsetTop, height - row.offsetHeight);
     progress = clamp(1 - top / start);
-    const turns = clamp(-top / (footer.offsetHeight - height));
+    const turns = clamp(-top / travel);
     const ready = progress >= .52;
     const next = startAngle * (1 - clamp((progress - .46) / .54)) + 360 * turns;
     if (ready) {
@@ -151,6 +154,7 @@ function enableWheel() {
   }
 
   function measure() {
+    travel = Math.max(1, footer.offsetHeight - stage.offsetHeight);
     centerX = dial.offsetLeft;
     radius = dial.offsetWidth * .287;
     const iconWidth = links[0].querySelector("svg").clientWidth;
@@ -175,18 +179,34 @@ function enableWheel() {
     coast(360 + jumps * step);
   }, { signal });
 
-  // At the end of the page there's no more native scroll distance. Keep
-  // forward gestures turning the wheel, leaving the return trip native.
-  const atEnd = () => footer.getBoundingClientRect().bottom <= innerHeight + 1;
+  // Native scrolling turns the dial up to the page boundary. Apply the
+  // unused part of the last wheel event too, even a few pixels from the end.
+  const remaining = () => {
+    const distance = footer.getBoundingClientRect().bottom - innerHeight;
+    return distance > 1 ? distance : 0;
+  };
   stage.addEventListener("wheel", event => {
-    if (event.deltaY <= 0 || event.ctrlKey || !atEnd()) return;
-    followScroll(Math.min(event.deltaY * (event.deltaMode ? 18 : .55), 120));
+    if (event.deltaY <= 0 || event.ctrlKey) return;
+    const unit = event.deltaMode === 1 ? 18 : event.deltaMode === 2 ? innerHeight : 1;
+    const extra = event.deltaY * unit - remaining();
+    if (extra > 0) followScroll(Math.min(extra * .55, 120));
   }, { signal, passive: true });
 
+  window.addEventListener("keydown", event => {
+    if (event.key !== "ArrowDown" && event.key !== "PageDown") return;
+    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    if (remaining()) return;
+    event.preventDefault();
+    followScroll(step);
+  }, { signal });
+
+  // A touch gesture cannot reliably be claimed after native panning has
+  // begun. Once pinned, handle upward swipes from the first move, and keep
+  // downward swipes, horizontal drags and pinch-zoom available.
   let swipe;
   stage.addEventListener("touchstart", event => {
     swipe = null;
-    if (!atEnd() || event.touches.length !== 1 || window.visualViewport?.scale > 1) return;
+    if (event.touches.length !== 1 || window.visualViewport?.scale > 1 || footer.getBoundingClientRect().top > 1) return;
     const touch = event.touches[0];
     swipe = { x: touch.clientX, y: touch.clientY, turning: false };
   }, { signal, passive: true });
@@ -205,7 +225,7 @@ function enableWheel() {
     }
     event.preventDefault();
     swipe.y = touch.clientY;
-    followScroll(dy * 360 / (footer.offsetHeight - stage.offsetHeight));
+    followScroll(dy * 360 / travel);
   }, { signal, passive: false });
 
   function bearing(event) {
@@ -219,7 +239,14 @@ function enableWheel() {
   }, { signal });
   stage.addEventListener("pointerdown", event => {
     dragged = false;
-    if (profile.contains(event.target)) return coast(0);
+    if (profile.contains(event.target)) {
+      // Freeze the pressed destination without discarding short swipes.
+      if (animation) {
+        const sameSector = scrollTarget != null && Math.round(scrollTarget / step) === Math.round(angle / step);
+        coast(0, sameSector);
+      }
+      return;
+    }
     if (dial.inert || !event.isPrimary || event.button !== 0 || event.target.closest("button")) return;
     const target = event.target.closest(".dial, .profiles a");
     if (!target) return;

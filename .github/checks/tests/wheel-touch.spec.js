@@ -29,7 +29,10 @@ async function drag(page, { x, y }, dx, dy) {
   for (let i = 1; i <= 8; i++) {
     await send("touchMove", [{ x: x + dx * i / 8, y: y + dy * i / 8 }]);
   }
-  return () => send("touchEnd", []);
+  return async () => {
+    await send("touchEnd", []);
+    await cdp.detach();
+  };
 }
 
 test("swiping down from the hub scrolls back to the portrait without pressing Spin", async ({ page }) => {
@@ -49,6 +52,46 @@ test("dragging the top logo sideways turns the wheel without opening the profile
   const release = await drag(page, { x: logo.x + logo.width / 2, y: logo.y + logo.height / 2 }, 130, 0);
   await expect(selection).not.toHaveAttribute("href", href);
   await release();
+  await expect(page.locator("body")).not.toHaveAttribute("data-activated");
+});
+
+test("a swipe starting just before the page end still advances the wheel", async ({ page }) => {
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight - innerHeight - 8));
+  const result = page.getByRole("status");
+  await expect(result).toHaveText(/\S/);
+  const first = await result.textContent();
+  const hub = await page.getByRole("button", { name: /spin/i }).boundingBox();
+  const release = await drag(page, { x: hub.x + hub.width / 2, y: hub.y + hub.height / 2 }, 0, -120);
+  await release();
+  await expect(result).not.toHaveText(first);
+  await expect(result).toHaveText(/\S/);
+  await expect(page.locator("body")).not.toHaveAttribute("data-activated");
+});
+
+test("short swipes on the selected name accumulate across snaps without following the link", async ({ page }) => {
+  await openWheel(page, "end");
+  const selection = page.locator(".selection a");
+  const href = await selection.getAttribute("href");
+  const box = await selection.boundingBox();
+  const center = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  const result = page.getByRole("status");
+  const first = await result.textContent();
+  const logo = page.locator(`.profiles a[href="${href}"]`);
+  const logoX = async () => (await logo.boundingBox()).x;
+  const start = await logoX();
+
+  // One short swipe moves less than half a sector, then settles back.
+  const release = await drag(page, center, 0, -30);
+  await release();
+  await expect.poll(logoX).toBeGreaterThan(start + 4);
+  await expect.poll(logoX).toBeCloseTo(start, 1);
+  await expect(selection).toHaveAttribute("href", href);
+  await expect(result).toHaveText(first);
+
+  const releaseAgain = await drag(page, center, 0, -30);
+  await releaseAgain();
+  await expect(result).not.toHaveText(first);
+  await expect(selection).not.toHaveAttribute("href", href);
   await expect(page.locator("body")).not.toHaveAttribute("data-activated");
 });
 

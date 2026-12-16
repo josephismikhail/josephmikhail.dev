@@ -176,6 +176,51 @@ test.describe("phone social wheel", () => {
 
 test.describe("desktop social wheel", () => {
   test.use({ viewport: { width: 1280, height: 800 }, reducedMotion: "no-preference" });
+  test("a scroll crossing the page end and subsequent keyboard input both turn the wheel", async ({ page, isMobile }) => {
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight - innerHeight - 8));
+    const result = page.getByRole("status");
+    await expect(result).toHaveText(/\S/);
+    const initial = await result.textContent();
+    if (isMobile) {
+      await page.locator(".dial").dispatchEvent("wheel", { deltaY: 115 });
+      await scrollToEnd(page);
+    } else {
+      await page.mouse.move(100, 400);
+      await page.mouse.wheel(0, 115);
+    }
+    await expect(result).not.toHaveText(initial);
+    const next = await result.textContent();
+    await page.keyboard.press("ArrowDown");
+    await expect(result).not.toHaveText(next);
+    await page.keyboard.press("ArrowUp");
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - innerHeight - scrollY)).toBeGreaterThan(1);
+  });
+
+  test("large text keeps six distinct icons and landscape phones keep the caption beside the wheel", async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    const large = await page.addStyleTag({ content: ":root { font-size: 200% }" });
+    for (const icon of await page.locator(".profiles svg").all()) {
+      await expect(icon).toBeInViewport();
+      expect((await icon.boundingBox()).width).toBeGreaterThanOrEqual(20);
+    }
+    await large.evaluate(style => style.remove());
+    await scrollToEnd(page);
+    await expect(page.getByRole("status")).toHaveText(/\S/);
+    await spin(page).click();
+    for (const viewport of [{ width: 568, height: 320 }, { width: 667, height: 375 }]) {
+      await page.setViewportSize(viewport);
+      await scrollToEnd(page);
+      await expect(page.getByRole("status")).toHaveText(/\S/);
+      await expect.poll(() => page.evaluate(() => {
+        const caption = document.querySelector(".selection a").getBoundingClientRect();
+        const dial = document.querySelector(".dial").getBoundingClientRect();
+        return caption.right < dial.left && dial.right <= innerWidth && dial.bottom <= innerHeight;
+      })).toBe(true);
+      await expect(page.locator(".pointer")).toBeInViewport({ ratio: .99 });
+      await spin(page).click({ trial: true });
+    }
+  });
+
   test("the labeled row becomes a wheel and keeps turning at the end", async ({ page, isMobile }) => {
     await expectRow(page);
     const label = profiles(page).first().locator("span");
