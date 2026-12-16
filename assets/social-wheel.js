@@ -1,4 +1,5 @@
-const phones = matchMedia("(max-width: 740px) and (orientation: portrait) and (prefers-reduced-motion: no-preference)");
+const motion = matchMedia("(prefers-reduced-motion: no-preference)");
+const wide = matchMedia("(min-width: 500px) and (orientation: landscape)");
 const footer = document.querySelector("#follow");
 const stage = footer.querySelector(".wheel-stage");
 const row = stage.querySelector(".profiles");
@@ -15,7 +16,6 @@ const status = stage.querySelector("[role=status]");
 // The illustrated rim and highlighted wedge are drawn for six profiles.
 const step = 360 / links.length;
 const startAngle = -(360 - step) / 2;
-const showCaption = .76;
 const clamp = n => Math.max(0, Math.min(1, n));
 const lerp = (from, to, amount) => from + (to - from) * amount;
 
@@ -23,7 +23,7 @@ function enableWheel() {
   const controller = new AbortController();
   const { signal } = controller;
   footer.classList.add("wheel");
-  let starts, radius, centerX, centerY, progress;
+  let starts, radius, centerX, centerY, progress, logoScale, showCaption, travel;
   let angle = startAngle;
   let scrollAngle = startAngle;
   let scrollTarget;
@@ -47,7 +47,7 @@ function enableWheel() {
       // Separate vertically before the two outer links swing inward.
       const dx = (x - starts[i].x) * spread ** 2;
       const dy = lerp(centerY, y, Math.sqrt(spread)) - starts[i].y;
-      const size = 1 + spread * (.34 + (i === index && progress > .55 ? .3 : 0));
+      const size = lerp(1, logoScale * (i === index && progress > .55 ? 1.22 : 1), spread);
       link.style.transform = `translate(${dx}px,${dy}px) scale(${size})`;
     });
     dial.style.transform = `translateY(${centerY}px) scale(${scale})`;
@@ -56,11 +56,11 @@ function enableWheel() {
     sector.style.transform = `rotate(${tick}deg)`;
     pointer.style.transform = `rotate(${-16 * (tick / (step / 2)) ** 5}deg)`;
 
-    if (progress >= showCaption && index !== active) {
+    if (showCaption && index !== active) {
       active = index;
       profile.querySelector("span").textContent = links[index].textContent.trim();
       profile.href = links[index].href;
-    } else if (progress < showCaption && active !== -1) {
+    } else if (!showCaption && active !== -1) {
       profile.removeAttribute("href");
       status.textContent = "";
       active = -1;
@@ -86,7 +86,10 @@ function enableWheel() {
       angle = lerp(from, target, 1 - (1 - t) ** 3);
       paint();
       if (t < 1) animation = requestAnimationFrame(frame);
-      else if (active !== -1) status.textContent = profile.textContent.trim();
+      else {
+        animation = null;
+        if (active !== -1) status.textContent = profile.textContent.trim();
+      }
     }
     animation = requestAnimationFrame(frame);
   }
@@ -119,7 +122,7 @@ function enableWheel() {
     const height = stage.offsetHeight;
     const start = Math.min(footer.offsetTop, height - row.offsetHeight);
     progress = clamp(1 - top / start);
-    const turns = clamp(-top / (footer.offsetHeight - height));
+    const turns = clamp(-top / travel);
     const ready = progress >= .52;
     const next = startAngle * (1 - clamp((progress - .46) / .54)) + 360 * turns;
     if (ready) {
@@ -133,13 +136,16 @@ function enableWheel() {
       angle = next + (delta - Math.round(delta / 360) * 360) * clamp((progress - .36) / .16);
     }
     scrollAngle = next;
-    centerY = lerp(starts[0].y, height * .58, 1 - (1 - progress) ** 1.45);
+    const finalY = height * (wide.matches ? .52 : .58);
+    centerY = lerp(starts[0].y, finalY, 1 - (1 - progress) ** 1.45);
+    row.style.setProperty("--labels", clamp(1 - progress / .2));
     openWheel.hidden = progress > .04;
     stage.classList.toggle("ready", ready);
-    stage.classList.toggle("show-name", progress >= showCaption);
+    showCaption = wide.matches ? ready : progress >= .76;
+    stage.classList.toggle("show-name", showCaption);
     dial.inert = !ready;
     dial.style.opacity = clamp((progress - .35) / .17);
-    selection.style.transform = `translateY(${centerY - height * .58}px)`;
+    selection.style.transform = `translateY(${centerY - finalY}px)`;
     paint();
     if (focusSpin && ready) {
       spin.focus({ preventScroll: true });
@@ -148,8 +154,11 @@ function enableWheel() {
   }
 
   function measure() {
-    centerX = stage.clientWidth / 2;
+    travel = Math.max(1, footer.offsetHeight - stage.offsetHeight);
+    centerX = dial.offsetLeft;
     radius = dial.offsetWidth * .287;
+    const iconWidth = links[0].querySelector("svg").clientWidth;
+    logoScale = wide.matches && iconWidth ? Math.max(1.34, dial.offsetWidth * .082 / iconWidth) : 1.34;
     starts = links.map(link => ({
       x: link.offsetLeft + link.offsetWidth / 2,
       y: link.offsetTop + link.offsetHeight / 2,
@@ -158,7 +167,7 @@ function enableWheel() {
   }
 
   const observer = new ResizeObserver(measure);
-  [stage, row, dial].forEach(element => observer.observe(element));
+  [stage, row, dial, ...links].forEach(element => observer.observe(element));
   measure();
   window.addEventListener("scroll", scroll, { signal, passive: true });
   openWheel.addEventListener("click", event => {
@@ -170,12 +179,52 @@ function enableWheel() {
     coast(360 + jumps * step);
   }, { signal });
 
-  // Continue turning with a mouse wheel at the bottom. Scrolling up always
-  // returns to the portrait, even with the cursor directly over the dial.
+  // Native scrolling turns the dial up to the page boundary. Apply the
+  // unused part of the last wheel event too, even a few pixels from the end.
+  const pinned = () => footer.getBoundingClientRect().top <= 1;
   stage.addEventListener("wheel", event => {
-    if (event.deltaY <= 0 || event.ctrlKey || footer.getBoundingClientRect().bottom > innerHeight + 1) return;
-    followScroll(Math.min(event.deltaY * (event.deltaMode ? 18 : .55), 120));
+    if (event.deltaY <= 0 || event.ctrlKey) return;
+    const unit = event.deltaMode === 1 ? 18 : event.deltaMode === 2 ? innerHeight : 1;
+    const remaining = footer.getBoundingClientRect().bottom - innerHeight;
+    const extra = event.deltaY * unit - (remaining > 1 ? remaining : 0);
+    if (extra > 0) followScroll(Math.min(extra * .55, 120));
   }, { signal, passive: true });
+
+  window.addEventListener("keydown", event => {
+    if (event.key !== "ArrowDown" && event.key !== "PageDown") return;
+    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    if (!pinned()) return;
+    event.preventDefault();
+    followScroll(step);
+  }, { signal });
+
+  // A touch gesture cannot reliably be claimed after native panning has
+  // begun. Once pinned, handle upward swipes from the first move, and keep
+  // downward swipes, horizontal drags and pinch-zoom available.
+  let swipe;
+  stage.addEventListener("touchstart", event => {
+    swipe = null;
+    if (event.touches.length !== 1 || window.visualViewport?.scale > 1 || !pinned()) return;
+    const touch = event.touches[0];
+    swipe = { x: touch.clientX, y: touch.clientY, turning: false };
+  }, { signal, passive: true });
+  stage.addEventListener("touchmove", event => {
+    if (!swipe || event.touches.length !== 1 || !event.cancelable) return;
+    const touch = event.touches[0];
+    const dy = swipe.y - touch.clientY;
+    if (!swipe.turning) {
+      if (dy <= Math.abs(touch.clientX - swipe.x)) {
+        swipe = null;
+        return;
+      }
+      swipe.turning = true;
+      drag = null;
+      dragged = true;
+    }
+    event.preventDefault();
+    swipe.y = touch.clientY;
+    followScroll(dy * 360 / travel);
+  }, { signal, passive: false });
 
   function bearing(event) {
     return Math.atan2(event.clientY - drag.y, event.clientX - drag.x) * 180 / Math.PI;
@@ -188,12 +237,18 @@ function enableWheel() {
   }, { signal });
   stage.addEventListener("pointerdown", event => {
     dragged = false;
-    if (profile.contains(event.target)) return coast(0);
+    if (profile.contains(event.target)) {
+      // Freeze the pressed destination without discarding short swipes.
+      if (animation) {
+        const sameSector = scrollTarget != null && Math.round(scrollTarget / step) === Math.round(angle / step);
+        coast(0, sameSector);
+      }
+      return;
+    }
     if (dial.inert || !event.isPrimary || event.button !== 0 || event.target.closest("button")) return;
     const target = event.target.closest(".dial, .profiles a");
     if (!target) return;
     stop();
-    scrollTarget = null;
     const box = dial.getBoundingClientRect();
     drag = { x: box.x + box.width / 2, y: box.y + box.height / 2,
       id: event.pointerId, time: event.timeStamp, speed: 0, startX: event.clientX, startY: event.clientY };
@@ -203,9 +258,13 @@ function enableWheel() {
 
   stage.addEventListener("pointermove", event => {
     if (event.pointerId !== drag?.id) return;
+    const dx = event.clientX - drag.startX;
+    const dy = event.clientY - drag.startY;
+    if (event.pointerType === "touch" && !dragged && Math.abs(dx) <= Math.abs(dy)) return;
+    scrollTarget = null;
     const position = bearing(event);
     const delta = (position - drag.angle + 540) % 360 - 180;
-    if (Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) > 7) dragged = true;
+    if (Math.hypot(dx, dy) > 7) dragged = true;
     drag.speed = lerp(drag.speed, delta / Math.max(8, event.timeStamp - drag.time), .45);
     drag.time = event.timeStamp;
     drag.angle = position;
@@ -228,6 +287,7 @@ function enableWheel() {
     controller.abort();
     footer.classList.remove("wheel");
     stage.classList.remove("ready", "show-name");
+    row.style.removeProperty("--labels");
     profile.removeAttribute("href");
     status.textContent = "";
     links.forEach(link => link.style.removeProperty("transform"));
@@ -237,7 +297,7 @@ function enableWheel() {
 let disableWheel;
 function syncWheel() {
   disableWheel?.();
-  disableWheel = phones.matches && links.length === 6 ? enableWheel() : null;
+  disableWheel = motion.matches && links.length === 6 ? enableWheel() : null;
 }
-phones.addEventListener("change", syncWheel);
+motion.addEventListener("change", syncWheel);
 syncWheel();
